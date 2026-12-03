@@ -384,8 +384,62 @@ def test_v4_synthetic_draws_from_quantiles_with_correlation(tmp_path):
 
 def test_v4_is_the_default_and_v3_is_reachable():
     # 브랜치 inverse-v4.3-ceiling: 기본은 v4.3(v4 + 대표값 사후 평균), v4 · v3.2 는 그대로 고를 수 있다
-    assert wi.MODEL_VERSION == "v4.3" and set(wi.MODELS) == {"v3.2", "v4", "v4.3"}
+    assert wi.MODEL_VERSION == "v4.3" and set(wi.MODELS) == {"v3.2", "v4", "v4.3", "v4.4"}
     assert wi.MODELS["v4.3"] == {**wi.MODELS["v4"], "point": "mean"}
+    assert wi.MODELS["v4.4"] == {**wi.MODELS["v4.3"], "gen_split": True, "fv_only": True}   # v4.4 는 느린 띠 · FV 전용만 다르다 (로그 52 §22)
     assert wi.MODELS["v4"] == {"cell": "quantile", "evidence": "neff", "align": True, "rate": "speeds"}
     assert wi.RHO == {"sector": 0.00, "prep": 0.78, "chip": 0.21}   # v4.3 재측정(6장 판) — v4 등록값 0.29   # 2026-10-09 등록값 (inverse_v4_eval_2026-10.md) — 다시 재면 여기도 바꾼다
     assert wi.rate_label(None) == "유도 (σ_r)" and wi.rate_label(None, "v3.2").startswith("빠른 1.6")
+
+
+# ---------- v4.4 — 느린 무리 UID 세대 띠 · 교정 명단 · FV 전용 (로그 52 §22) ----------
+
+def test_v44_group_of_splits_slow_by_uid_generation():
+    g = lambda fresh, uid, gen=True: wi.group_of(fresh, 40_000, uid, gen)
+    assert g(30_000, "D1666C67A72B2835") == "fast"                       # 빠른 무리는 세대와 무관
+    assert g(50_000, "D1628C10C3433F33") == "slow_old" and g(50_000, "D1642C74E7134527") == "slow_old"   # 경계 0x642C 포함
+    assert g(50_000, "D16484578B525622") == "slow_new" and g(50_000, "D1666C67A72B2835") == "slow_new"   # 경계 0x6484 포함
+    assert g(50_000, "D1645000000000AA") == "slow_gap"
+    assert g(50_000, "D1666C67A72B2835", gen=False) == "slow" and g(50_000, None) == "slow"   # v4.3 · UID 없음
+
+
+def test_v44_calibration_lists():
+    # v4.3 명단은 등록 때의 glob(접미사 없는 이름)과 같은 9장 — 재현이 바뀌지 않는다
+    assert [Path(p).name for p in wi.calib_paths("v4.3")] == sorted(Path(p).name for p in wi.calib_paths("v4"))
+    paths = wi.calib_paths("v4.4")
+    assert len(paths) == 13 and all(Path(p).exists() for p in paths)
+    curves, fresh = wi.load_curves(paths), wi.load_fresh()
+    by = {}
+    for c in curves:
+        by.setdefault(wi.chip_group(c, fresh, 40_000, "v4.4"), []).append(c)
+    assert {k: sorted(v) for k, v in by.items()} == {
+        "fast": ["chip01", "chip02", "chip04", "chip06", "chip09", "chip18"],
+        "slow_old": ["chip03", "chip07", "chip08", "chip15"], "slow_new": ["chip12", "chip21", "chip25"]}
+    assert all(wi.uid_of(c).startswith(wi.FV_UID_PREFIX) for c in curves)
+    assert all(q is not None for c in curves for secs in curves[c].values() for q in [cell.q for cell in secs.values()])   # 분위수 열(v4 셀)
+    assert wi.calib_label({"chip02": 0, "chip01": 0}) == "교정 2칩: chip01 · chip02"
+
+
+def test_v44_gap_uid_mixes_two_bands(tmp_path, monkeypatch):
+    curves = wi.load_curves(synth_curves(tmp_path))
+    monkeypatch.setattr(wi, "_UIDS", {"fastA": "D1650000000000AA", "fastB": "D1650000000000AB",
+                                       "slowA": "D1628C0000000000", "slowB": "D1666C0000000000"})
+    worn = [int((48_000 + 0.25 * 40_500) * (1 + 0.004 * s)) for s in range(7)]
+    one = wi.invert(48_500, worn, curves, FRESH, "ms", 40_000, None, model="v4.4", rho=RHO4, uid="D1628C0000000001")
+    assert one["group"] == "slow_old" and one["chips"] == ["slowA"]
+    gap = wi.invert(48_500, worn, curves, FRESH, "ms", 40_000, None, model="v4.4", rho=RHO4, uid="D1645000000000AA")
+    assert gap["group"] == "slow_gap" and sorted(gap["chips"]) == ["slowA", "slowB"] and set(gap["bands"]) == {"slow_old", "slow_new"}
+    assert abs(sum(gap["post"].values()) - 1) < 1e-9
+
+
+def _prep_log(path, uid):
+    lines = [f"#PREP UID {uid}"] + [f"#PREP ERASE {s} {50_000 if s >= 7 else 90_000}" for s in range(128)]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return str(path)
+
+
+def test_v44_refuses_non_fv_uid(tmp_path):
+    import pytest
+    log = _prep_log(tmp_path / "jv.log", "DF603D0357252F26")
+    with pytest.raises(SystemExit, match="FV 전용"):
+        wi.main([log, "--model", "v4.4"])

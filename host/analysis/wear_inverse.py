@@ -59,7 +59,25 @@ MODELS = {                                 # 버전별로 달라지는 네 자�
     "v3.2": {"cell": "gauss", "evidence": "one", "align": False, "rate": "fixed"},
     "v4": {"cell": "quantile", "evidence": "neff", "align": True, "rate": "speeds"},
     "v4.3": {"cell": "quantile", "evidence": "neff", "align": True, "rate": "speeds", "point": "mean"},   # 브랜치 inverse-v4.3-ceiling: 대표값 = 사후 평균
-}                                          # (v4.3.2 — 로그 52 §15, docs/results/data/inverse_v4_3_ceiling_2026-10.md). 교정은 A_SESSIONS · glob 이 정한다
+    # v4.4 — 느린 무리를 UID 세대로 두 띠(gen_split), FV 가 아닌 칩은 거절(fv_only). 나머지는 v4.3 그대로 (로그 52 §22 [D52-21] · [D52-23])
+    "v4.4": {"cell": "quantile", "evidence": "neff", "align": True, "rate": "speeds", "point": "mean", "gen_split": True, "fv_only": True},
+}                                          # (v4.3.2 — 로그 52 §15, docs/results/data/inverse_v4_3_ceiling_2026-10.md). 교정 칩은 CALIB, LOCO 의 A 행은 A_SESSIONS
+GEN_OLD_MAX = 0x642C                       # v4.4 세대 경계 — UID[2:6] 이 이 값 이하면 구세대(2013-14), GEN_NEW_MIN 이상이면 신세대(2014 말-2016).
+GEN_NEW_MIN = 0x6484                       # 사이는 느린 칩을 본 적이 없어 두 띠를 반반 섞는다. 근거: 로그 52 §21 · docs/results/data/inverse_v4_4_probe_2026-11.md
+FV_UID_PREFIX = "D1"                       # FV 의 UID 앞바이트 (JV 는 DF). v4.x 는 FV 전용 — [D52-23]
+GROUP_NAMES = {"fast": "빠른 무리", "slow": "느린 무리", "slow_old": "느린 구세대", "slow_new": "느린 신세대", "slow_gap": "느린 (세대 경계 사이)"}
+# 버전별 교정 칩 — 재현 가능한 판만 (옛 판까지의 표는 docs/spec/s5.lifetime_inverse_model.md). 개수는 목록에서 센다 [D52-22]
+CALIB = {
+    "v4.3": ("wear_curves_chip01_2026-09.csv", "wear_curves_chip02_2026-10.csv", "wear_curves_chip03_2026-10.csv",
+             "wear_curves_chip04_2026-09.csv", "wear_curves_chip06_2026-10.csv", "wear_curves_chip07_2026-10.csv",
+             "wear_curves_chip09_2026-10.csv", "wear_curves_chip15_2026-10.csv", "wear_curves_chip18_2026-10.csv"),
+    "v4.4": ("wear_curves_chip01_2026-09.csv", "wear_curves_chip02_2026-10.csv", "wear_curves_chip04_2026-09.csv",
+             "wear_curves_chip06_2026-10.csv", "wear_curves_chip09_2026-10.csv", "wear_curves_chip18_2026-10.csv",    # 빠른
+             "wear_curves_chip03_2026-10.csv", "wear_curves_chip07_2026-10.csv", "wear_curves_chip15_2026-10.csv",
+             "wear_curves_chip08_nocal_2026-11.csv",                                                                   # 느린 구세대
+             "wear_curves_chip12_ali_2026-10.csv", "wear_curves_chip21_nocal_2026-10.csv",
+             "wear_curves_chip25_nocal_2026-11.csv"),                                                                  # 느린 신세대
+}
 RHO = {"sector": 0.00, "prep": 0.78, "chip": 0.21}   # v4.3 재측정 (2026-10-21 6장 판 `--rho --prep-k 5`, 4,450표 — 빠른 0.24 · 느린 0.01). v4 등록값은 0.29 · v4 상관 — 같은 prep 안 섹터 간(ρ_s) · 같은 섹터 prep 간(ρ_p) · 칩 효과(ρ_chip — 이 칩이
                                            # 교정 혼합에서 7섹터 공통으로 벗어나는 몫, 섹터·prep 을 늘려도 안 준다). `--rho` 로 잰 값을 여기 등록한다.
                                            # 등록 2026-10-09 (한영웅): `--rho --prep-k 5` · 교정 8칩 A 행 · seed 0 — ρ_s 0.00 (전체 중앙값) · ρ_p 0.78 (전체 중앙값) ·
@@ -72,6 +90,7 @@ Q_N = 1000                                 # 셀의 표본 수 — 분위수 밖
 Q_MIN_WIDTH_US = 1                         # 분위수 조각 폭의 하한 — A 행 소거 시간의 해상도 1µs
 REPO = Path(__file__).resolve().parents[2]
 CURVES_GLOB = str(REPO / "docs" / "results" / "data" / "wear_curves" / "wear_curves_chip[0-9][0-9]_20[0-9][0-9]-[0-9][0-9].csv")   # 교정 = 접미사 없는 이름 (_65C · _ali · _nocal 은 밖)
+CURVES_DIR = REPO / "docs" / "results" / "data" / "wear_curves"
 SURVEY_CSV = REPO / "docs" / "results" / "data" / "newchip_survey_2026-09.csv"
 WORN = range(0, 7)
 REFERENCE = range(32, 128)                 # 마모 영역에서 128KB 넘게 떨어진 섹터 — 세 칩에서 신품 대비 1.00
@@ -95,10 +114,27 @@ GRADES = ((0.01, "신품"), (0.20, "저마모"), (0.60, "중마모"), (1.00, "�
 Cell = namedtuple("Cell", "p10 p50 p90 q")   # 교정 표의 한 칸 (µs). q 는 5% 분위수 21개, 표에 열이 없으면 None
 
 
+def calib_label(curves):
+    """「N칩: chip01 · chip02 …」 — 개수와 목록을 함께 (개수를 따로 적지 않는다, [D52-22])."""
+    return f"교정 {len(curves)}칩: " + " · ".join(sorted(curves))
+
+
+def calib_paths(model=MODEL_VERSION):
+    """모델 버전의 교정 표 경로 목록. CALIB 에 없는 옛 판은 glob(접미사 없는 이름)."""
+    if model in CALIB:
+        return [str(CURVES_DIR / f) for f in CALIB[model]]
+    return sorted(glob.glob(CURVES_GLOB))
+
+
+def curve_paths(pattern):
+    """glob 문자열이나 경로 목록 → 정렬된 경로 목록."""
+    return sorted(pattern) if isinstance(pattern, (list, tuple)) else sorted(glob.glob(pattern))
+
+
 def load_curves(pattern=CURVES_GLOB):
-    """wear_curves CSV 들 → {chip: {bin_start: {sector: Cell}}} (µs)."""
+    """wear_curves CSV 들(glob 문자열 또는 경로 목록) → {chip: {bin_start: {sector: Cell}}} (µs)."""
     curves = defaultdict(lambda: defaultdict(dict))
-    for path in sorted(glob.glob(pattern)):
+    for path in curve_paths(pattern):
         with open(path, newline="", encoding="utf-8") as f:
             rd = csv.DictReader(f)
             has_q = all(k in rd.fieldnames for k in Q_FIELDS)
@@ -142,8 +178,41 @@ def observation(erase):
 
 # ---------- 모델 ----------
 
-def group_of(fresh_us, split_us):
-    return "fast" if fresh_us < split_us else "slow"
+def load_uids(path=SURVEY_CSV):
+    """신품 집계표 → {chip: UID}. v4.4 교정 칩의 세대 판정용."""
+    with open(path, newline="", encoding="utf-8") as f:
+        return {r["label"]: r["uid"] for r in csv.DictReader(f) if r["uid"]}
+
+
+_UIDS = None
+
+
+def uid_of(chip):
+    global _UIDS
+    if _UIDS is None:
+        _UIDS = load_uids()
+    return _UIDS.get(chip)
+
+
+def group_of(fresh_us, split_us, uid=None, gen_split=False):
+    """무리 — 신품 소거로 빠름/느림. gen_split(v4.4)이고 UID 가 있으면 느린 무리를 UID[2:6] 세대로 한 번 더 가른다
+    (구 · 신 · 경계 사이). UID 가 없으면 「slow」 그대로 — 현장 입력은 main 이 UID 를 요구한다."""
+    if fresh_us < split_us:
+        return "fast"
+    if not (gen_split and uid):
+        return "slow"
+    g = int(uid[2:6], 16)
+    return "slow_old" if g <= GEN_OLD_MAX else "slow_new" if g >= GEN_NEW_MIN else "slow_gap"
+
+
+def chip_group(chip, fresh, split_us, model=MODEL_VERSION):
+    """교정 칩의 무리 — 신품값은 fresh, UID 는 신품 집계표에서."""
+    return group_of(fresh[chip], split_us, uid_of(chip), MODELS[model].get("gen_split", False))
+
+
+def base_group(grp):
+    """띠 이름 → 빠름/느림 (RATE_RANGE 같은 무리별 상수용)."""
+    return grp.split("_")[0]
 
 
 class Gauss:
@@ -346,26 +415,54 @@ def fit(curves, fresh, grp, scale, split_us, model=MODEL_VERSION, rate_range=Non
     """무리 grp 의 교정 → (구성원 {bin: [...]}, 교정 칩, R, 속도 {chip: ŝ} 또는 None, σ_r).
     v4: 두 무리의 칩 속도를 내고(정렬 · σ_r), R 을 유도한다. rate_range 를 주면 그 값이 이긴다. v3: 구간 그대로 · 무리별 R 상수."""
     m = MODELS[model]
-    chips = [c for c in curves if group_of(fresh[c], split_us) == grp]
+    groups = defaultdict(list)                                # v4.4 는 느린 무리가 세대 띠 둘 — 띠마다 정렬 · σ_r
+    for c in curves:
+        groups[chip_group(c, fresh, split_us, model)].append(c)
+    chips = groups.get(grp, [])
     if not chips:
         raise SystemExit(f"{grp} 무리의 교정 칩이 없다")
     speeds, sigma_r = None, 0.0
     if m["align"]:
-        by_group = {g: _speeds_cached(curves, fresh, [c for c in curves if group_of(fresh[c], split_us) == g]) for g in ("fast", "slow")}
+        by_group = {g: _speeds_cached(curves, fresh, cs) for g, cs in groups.items()}
         speeds = by_group[grp]
         if m["rate"] == "speeds":
             derived, sigma_r, _ = rate_from_speeds(by_group, grp)
             rate_range = derived if rate_range is None else rate_range
     if rate_range is None:                                    # v3 기본 — 무리별 R 상수
-        rate_range = RATE_RANGE[grp]
+        rate_range = RATE_RANGE[base_group(grp)]
     return members(curves, fresh, chips, scale, m["cell"], speeds), chips, rate_range, speeds, sigma_r
 
 
 def invert(ref_us, worn_us, curves, fresh, scale, split_us, rate_range=1.0, preps=1, prep_indep=False, model=MODEL_VERSION, rho=RHO,
-           support=None, prior=None):
-    """입력 A·B → 결과 dict. 눈금 변환은 여기서만 한다. preps 는 prep 횟수(관측 = 섹터 × preps)."""
+           support=None, prior=None, uid=None):
+    """입력 A·B → 결과 dict. 눈금 변환은 여기서만 한다. preps 는 prep 횟수(관측 = 섹터 × preps).
+    uid 는 v4.4 의 세대 판정용 — 경계 사이(slow_gap)면 두 띠의 사후를 반반 섞는다 ([D52-21])."""
+    grp = group_of(ref_us, split_us, uid, MODELS[model].get("gen_split", False))
+    if grp != "slow_gap":
+        return _invert_band(grp, ref_us, worn_us, curves, fresh, scale, split_us, rate_range, preps, prep_indep, model, rho, support, prior)
+    parts = [_invert_band(g, ref_us, worn_us, curves, fresh, scale, split_us, rate_range, preps, prep_indep, model, rho, support, prior)
+             for g in ("slow_old", "slow_new")]
+    post = {b: 0.5 * parts[0]["post"].get(b, 0.0) + 0.5 * parts[1]["post"].get(b, 0.0) for b in set(parts[0]["post"]) | set(parts[1]["post"])}
+    r = _summarize(post, MODELS[model])
+    return {**parts[0], **r, "group": grp, "chips": parts[0]["chips"] + parts[1]["chips"],
+            "outside_at_map": min(p["outside_at_map"] for p in parts), "below_first": min(p["below_first"] for p in parts),
+            "rate_range": max(p["rate_range"] for p in parts), "sigma_r": max(p["sigma_r"] for p in parts),   # 표시용 — 넓은 쪽
+            "bands": {p["group"]: p["rate_range"] for p in parts}}
+
+
+def _summarize(post, m):
+    """사후 → 대표값 · MAP · 중앙값 · 평균 · 68% · 95%."""
+    top = max(post, key=post.get)
+    med = median_bin(post)
+    mean = int(sum((b + 499.5) * p for b, p in post.items()) - 1) // 1000 * 1000 + 1   # 사후 평균이 든 1k 구간
+    pb = mean if m.get("point") == "mean" else med
+    return {"map": (top, top + 999), "median": (med, med + 999), "mean": (mean, mean + 999), "point": (pb, pb + 999),
+            "point_kind": "평균" if m.get("point") == "mean" else "중앙값", "hpd68": ranges(hpd(post, 0.68)), "hpd95": ranges(hpd(post, 0.95)), "post": post}
+
+
+def _invert_band(grp, ref_us, worn_us, curves, fresh, scale, split_us, rate_range, preps, prep_indep, model, rho, support, prior):
+    """띠 하나로 역산 — invert 의 본체."""
     m = MODELS[model]
-    grp = group_of(ref_us, split_us)
     mem, chips, rate_range, speeds, sigma_r = fit(curves, fresh, grp, scale, split_us, model, rate_range)
     obs = [v / ref_us for v in worn_us] if scale == "ratio" else list(worn_us)
     if m["evidence"] == "neff":
@@ -375,7 +472,6 @@ def invert(ref_us, worn_us, curves, fresh, scale, split_us, rate_range=1.0, prep
     else:
         evidence = preps if prep_indep else 1
     post = posterior(obs, mem, rate_range, evidence, support, prior)
-    top = max(post, key=post.get)
     # 밴드 검사는 r 을 빼고 곡선 위에서 가장 그럴듯한 지점(M*)의 구성원 p10 최소 ~ p90 최대로 한다
     ll = curve_loglik(obs, mem)
     mstar = max(ll, key=ll.get)
@@ -383,11 +479,7 @@ def invert(ref_us, worn_us, curves, fresh, scale, split_us, rate_range=1.0, prep
     hi = max(mm.hi for mm in mem[mstar])
     outside = sum(1 for x in obs if not lo <= x <= hi)
     below = sum(1 for x in obs if x < lo)
-    med = median_bin(post)
-    mean = int(sum((b + 499.5) * p for b, p in post.items()) - 1) // 1000 * 1000 + 1   # 사후 평균이 든 1k 구간
-    pb = mean if m.get("point") == "mean" else med
-    return {"group": grp, "chips": chips, "map": (top, top + 999), "median": (med, med + 999), "mean": (mean, mean + 999), "point": (pb, pb + 999), "point_kind": "평균" if m.get("point") == "mean" else "중앙값", "hpd68": ranges(hpd(post, 0.68)),
-            "hpd95": ranges(hpd(post, 0.95)), "outside_at_map": outside, "n_obs": len(obs), "post": post, "rate_range": rate_range,
+    return {"group": grp, "chips": chips, **_summarize(post, m), "outside_at_map": outside, "n_obs": len(obs), "rate_range": rate_range,
             "below_first": below if mstar == min(ll) else 0,       # 곡선 첫 구간보다도 덜 닳은 관측 — 신품 쪽으로 밖
             "evidence": evidence, "speeds": speeds, "sigma_r": sigma_r}
 
@@ -513,15 +605,15 @@ def loco(curves, fresh, scale, split_us, cycles=LOCO_CYCLES, rate_range=1.0, mod
     rows = []
     for chip in sorted(curves):
         rest = {c: v for c, v in curves.items() if c != chip}
-        grp = group_of(fresh[chip], split_us)
-        if not any(group_of(fresh[c], split_us) == grp for c in rest):
+        grp = chip_group(chip, fresh, split_us, model)
+        if not any(chip_group(c, fresh, split_us, model) == grp for c in rest):
             continue
         for cyc in cycles:
             b = (cyc - 1) // 1000 * 1000 + 1
             if b not in curves[chip]:
                 continue                                  # 공백 구간 (chip07 60k·80k)
             worn = [c.p50 for c in curves[chip][b].values()]
-            r = invert(fresh[chip], worn, rest, fresh, scale, split_us, rate_range, model=model, rho=rho)
+            r = invert(fresh[chip], worn, rest, fresh, scale, split_us, rate_range, model=model, rho=rho, uid=uid_of(chip))
             in68 = any(a <= cyc <= z for a, z in r["hpd68"])
             in95 = any(a <= cyc <= z for a, z in r["hpd95"])
             rows.append((chip, cyc, r.get("point", r["median"]), r["hpd68"], r["hpd95"], in68, in95))
@@ -547,6 +639,11 @@ A_SESSIONS = {
     "chip09": (("1790786787", "1791904816"), ()),                      # v4.3: 100k → 200k (2026-10-14)
     "chip15": (("1791078343", "1791123800", "1792080192"), ((69109, 69109),)),   # v4.3: 100k → 200k (2026-10-16)
     "chip18": (("1790989701",), ()),
+    # v4.4 (로그 52 [D52-22]) — 곡선의 --drop-cycles 와 같은 구간을 뺀다
+    "chip08": (("1793893689", "1795524494"), ()),
+    "chip12": (("1790852877", "1790880923"), ((3014, 3015), (3384, 3385), (4195, 4195), (6234, 6234), (6625, 6625), (6652, 6652), (7331, 7400))),
+    "chip21": (("1792170748",), ()),
+    "chip25": (("1795627244", "1795700791"), ()),
 }
 LONG_GAP = 1000                            # Δx 창 안에 이만큼 이어진 결측(모든 섹터 행 없음)이 있으면 그 점은 판정에서 뺀다
 SLOPE_MIN_FILL = 0.5                       # 교정 쪽 기울기 창에 행이 이 비율 아래면 그 지점의 구성원은 없는 것으로 친다
@@ -700,8 +797,8 @@ def chip_effect_tables(curves, fresh, arows, split_us, scale, per_bin, rng):
     비교한 로그 잔차 7개를 한 표로. 구간마다 per_bin 줄. 칩 안 표로는 칩 효과가 평균에 묻혀 보이지 않으니, 칩을 하나씩 빼고 나머지와 비교해야 보인다.
     속도 r̂ 는 전체 교정에서 한 번(측정이지 블라인드가 아니다). → [(chip, [잔차 7개]), ...]"""
     tables = []
-    for grp in ("fast", "slow"):
-        chips = [c for c in sorted(curves) if group_of(fresh[c], split_us) == grp]
+    for grp in sorted({chip_group(c, fresh, split_us) for c in curves}):
+        chips = [c for c in sorted(curves) if chip_group(c, fresh, split_us) == grp]
         if len(chips) < 2:
             continue
         speeds = chip_speeds(curves, fresh, chips)
@@ -779,8 +876,8 @@ def loco_study(curves, fresh, scale, split_us, rate_range, obs_mode="p50", prep_
     rows, skipped = [], []
     for chip in sorted(curves):
         rest = {c: v for c, v in curves.items() if c != chip}
-        grp = group_of(fresh[chip], split_us)
-        cal = [c for c in rest if group_of(fresh[c], split_us) == grp]
+        grp = chip_group(chip, fresh, split_us, model)
+        cal = [c for c in rest if chip_group(c, fresh, split_us, model) == grp]
         if not cal:
             continue
         if obs_mode in ("single", "rows") and chip not in arows:
@@ -814,12 +911,12 @@ def loco_study(curves, fresh, scale, split_us, rate_range, obs_mode="p50", prep_
                 if dx:
                     obs = [v / fresh[chip] for v in worn] if scale == "ratio" else list(worn)
                     mem = members(rest, fresh, cal, scale)
-                    post = posterior_dx(obs, mem, RATE_RANGE[grp] if rate_range is None else rate_range, slope_obs, slope_members, dx)
+                    post = posterior_dx(obs, mem, RATE_RANGE[base_group(grp)] if rate_range is None else rate_range, slope_obs, slope_members, dx)
                     top, med = max(post, key=post.get), median_bin(post)
                     h68, h95 = ranges(hpd(post, 0.68)), ranges(hpd(post, 0.95))
                 else:
                     r = invert(fresh[chip], worn, rest, fresh, scale, split_us, rate_range,
-                               preps=prep_k if obs_mode == "rows" else 1, model=model, rho=rho, support=support, prior=prior)
+                               preps=prep_k if obs_mode == "rows" else 1, model=model, rho=rho, support=support, prior=prior, uid=uid_of(chip))
                     top, med, h68, h95 = r["map"][0], r.get("point", r["median"])[0], r["hpd68"], r["hpd95"]
                     post = r["post"]
                 rows.append({"chip": chip, "group": grp, "x": cyc, "rep": rep, "map": top, "med": med, "h68": h68, "h95": h95,
@@ -857,11 +954,20 @@ def print_study(rows, skipped, label):
         print("합격 띠 (점 수 기준 2σ · 반복은 평균): " + " · ".join(
             band_verdict(round(m[k] * m["n_pts"]), m["n_pts"], q) for k, q in (("in68", 0.68), ("in95", 0.95))))
     for g, name in (("fast", "빠른 무리"), ("slow", "느린 무리")):
-        line(name, [r for r in rows if r["group"] == g])
+        line(name, [r for r in rows if base_group(r["group"]) == g])
+    bands = sorted({r["group"] for r in rows} - {"fast", "slow"})     # v4.4 — 느린 세대 띠마다 따로 (띠 판정도)
+    for g in bands:
+        sub = [r for r in rows if r["group"] == g]
+        line(GROUP_NAMES[g], sub)
     for lo, hi, name in BUCKETS:
         line(f"x {name}", [r for r in rows if lo < r["x"] <= hi])
     for g, name in (("fast", "빠른"), ("slow", "느린")):
-        line(f"{name} · x 50-100k", [r for r in rows if r["group"] == g and 50_000 < r["x"] <= 100_000])
+        line(f"{name} · x 50-100k", [r for r in rows if base_group(r["group"]) == g and 50_000 < r["x"] <= 100_000])
+    for g in [g for g in ("fast", "slow") if any(base_group(r["group"]) == g for r in rows)] + bands:
+        sub = [r for r in rows if (r["group"] == g if "_" in g else base_group(r["group"]) == g)]
+        m = study_metrics(sub)
+        print(f"  {GROUP_NAMES[g]} 띠 판정: " + " · ".join(
+            band_verdict(round(m[k] * m["n_pts"]), m["n_pts"], q) for k, q in (("in68", 0.68), ("in95", 0.95))))
     for chip, cyc, why in skipped:
         print(f"  판정에서 뺀 점: {chip} x={cyc:,} — {why}")
 
@@ -877,7 +983,7 @@ def step_slope_counts(arows, fresh, split_us, dx):
                 continue
             n += 1
             neg += w[0] <= 0
-        out.append((chip, group_of(fresh[chip], split_us), neg, n))
+        out.append((chip, chip_group(chip, fresh, split_us), neg, n))
     return out
 
 
@@ -909,7 +1015,7 @@ def rate_rule(curves, fresh, split_us):
     → (R, σ, [(a, b, r, rmse, n)])."""
     groups = defaultdict(list)
     for c in sorted(curves):
-        groups[group_of(fresh[c], split_us)].append(c)
+        groups[chip_group(c, fresh, split_us)].append(c)
     pairs = []
     for chips in groups.values():
         for i, a in enumerate(chips):
@@ -945,7 +1051,7 @@ def synthetic(curves, fresh, scale, split_us, rate_range, prep_k, n, seed=0, loo
     rng = random.Random(seed)
     groups = defaultdict(list)
     for c in sorted(curves):
-        groups[group_of(fresh[c], split_us)].append(c)
+        groups[chip_group(c, fresh, split_us, model)].append(c)
     own_speed = {g: chip_speeds(curves, fresh, cs) for g, cs in groups.items()} if m["align"] else None   # 정체 칩의 r̂_j (전체 무리에서)
     hit = defaultdict(int)
     done = 0
@@ -1033,7 +1139,7 @@ def main(argv=None):
     ap.add_argument("--scale", choices=("ms", "ratio"), default="ratio", help="소거 시간 눈금 (기본 ratio — 교정 4칩 때 LOCO 36/46 대 19/46 으로 확정)")
     ap.add_argument("--rate-range", type=float, default=None, help=f"속도 배율 r 의 범위 R — 주면 두 무리에 같이 쓴다 (기본은 무리별 {rate_label(None)}). 1 이면 끔")
     ap.add_argument("--split-ms", type=float, default=40.0, help="빠른/느린 무리 경계, 신품 소거 ms (기본 40)")
-    ap.add_argument("--curves", default=CURVES_GLOB, help="교정 표 glob")
+    ap.add_argument("--curves", default=None, help="교정 표 glob (기본은 --model 의 교정 명단 CALIB)")
     ap.add_argument("--model", choices=tuple(MODELS), default=MODEL_VERSION, help=f"모델 버전 (기본 {MODEL_VERSION}) — v3.2 는 이전 모델 그대로")
     ap.add_argument("--rho-sector", type=float, default=None, help="v4: 같은 prep 안 섹터 간 상관 ρ_s (기본은 RHO 등록값)")
     ap.add_argument("--rho-prep", type=float, default=None, help="v4: 같은 섹터 prep 간 상관 ρ_p (기본은 RHO 등록값)")
@@ -1054,20 +1160,22 @@ def main(argv=None):
     ap.add_argument("--out", metavar="경로", help="추정 결과를 파일로도 쓴다 — 머리말에 git_rev · 인자 · 입력 로그 sha256 · 교정 표 (블라인드 기록용)")
     args = ap.parse_args(argv)
 
-    curves, fresh = load_curves(args.curves), load_fresh()
+    model = args.model
+    curve_src = calib_paths(model) if args.curves is None else args.curves
+    curves, fresh = load_curves(curve_src), load_fresh()
     split = args.split_ms * 1000
     rho = {"sector": RHO["sector"] if args.rho_sector is None else args.rho_sector,
            "prep": RHO["prep"] if args.rho_prep is None else args.rho_prep,
            "chip": RHO["chip"] if args.rho_chip is None else args.rho_chip}
-    model = args.model
 
     if args.rate_rule:
         R, sigma, pairs = rate_rule(curves, fresh, split)
-        print(f"R 규칙 · 교정 칩 {sorted(curves)} · 경계 {args.split_ms:g}ms")
+        print(f"R 규칙 · {calib_label(curves)} · 경계 {args.split_ms:g}ms")
         for a, b, r, rmse, n in pairs:
             print(f"  {a} 대 {b}: r {r:.3f} (|ln r| {abs(math.log(r)):.3f}) · 맞춤 rmse {rmse:.3f} · {n}점")
         print(f"  개체 표준편차 σ {sigma:.3f} → R = exp(√2·1.96·σ) = {R:.2f}  (v1-v2 규칙 · 정렬 전)")
-        by_group = {g: chip_speeds(curves, fresh, [c for c in curves if group_of(fresh[c], split) == g]) for g in ("fast", "slow")}
+        by_group = {g: chip_speeds(curves, fresh, [c for c in curves if chip_group(c, fresh, split, model) == g])
+                    for g in sorted({chip_group(c, fresh, split, model) for c in curves})}
         for g, sp in by_group.items():
             R4, s4, M = rate_from_speeds(by_group, g)
             print(f"  v4 {g}: 칩 속도 r̂ " + " · ".join(f"{c} {math.exp(v):.3f}" for c, v in sorted(sp.items()))
@@ -1102,8 +1210,8 @@ def main(argv=None):
         if tables:
             print(f"ρ_chip 측정 · 칩을 하나씩 빼고 나머지 정렬 혼합과 비교한 A 행 잔차(로그 · 7섹터) · 구간당 {args.prep_k}줄 · 눈금 {args.scale}")
             print("| 무리 | 표 수 | ρ_chip | 칩별 잔차 평균 (7섹터 평균의 중앙값) |\n|---|---|---|---|")
-            for g, name in (("fast", "빠른"), ("slow", "느린"), (None, "전체")):
-                sub = [(c, t) for c, t in tables if g is None or group_of(fresh[c], split) == g]
+            for g, name in [(g, GROUP_NAMES[g]) for g in sorted({chip_group(c, fresh, split) for c, _ in tables})] + [(None, "전체")]:
+                sub = [(c, t) for c, t in tables if g is None or chip_group(c, fresh, split) == g]
                 if len(sub) < 2:
                     continue
                 by = defaultdict(list)
@@ -1123,7 +1231,7 @@ def main(argv=None):
                 series[label] = synthetic(curves, fresh, args.scale, split, args.rate_range, k, args.synthetic, args.seed, loo, fix, model, rho)
             results.append((title, series))
         lv = SYN_LEVELS
-        print(f"합성 복원 · {model} · 눈금 {args.scale} · R {rate_label(args.rate_range, model)} · N {args.synthetic} · seed {args.seed} · 교정 칩 {sorted(curves)}")
+        print(f"합성 복원 · {model} · 눈금 {args.scale} · R {rate_label(args.rate_range, model)} · N {args.synthetic} · seed {args.seed} · {calib_label(curves)}")
         print("| 조건 | " + " | ".join(f"{int(v * 100)}%" for v in lv) + " |\n|---|" + "---|" * len(lv))
         for title, series in results:
             for label, cov in series.items():
@@ -1158,7 +1266,7 @@ def main(argv=None):
         rows = loco(curves, fresh, args.scale, split, rate_range=args.rate_range, model=model, rho=rho)
         if not rows:
             raise SystemExit("같은 무리에 칩이 둘 이상 있어야 모의 블라인드가 된다")
-        print(f"모의 블라인드 · {model} · 눈금 {args.scale} · 속도 배율 R {rate_label(args.rate_range, model)} · 경계 {args.split_ms:g}ms · 교정 칩 {sorted(curves)}")
+        print(f"모의 블라인드 · {model} · 눈금 {args.scale} · 속도 배율 R {rate_label(args.rate_range, model)} · 경계 {args.split_ms:g}ms · {calib_label(curves)}")
         print("| 칩 | 정답 | 중앙값 | 68% | 95% | 정답∈68 | 정답∈95 |\n|---|---|---|---|---|---|---|")
         for chip, cyc, mp, h68, h95, i68, i95 in rows:
             print(f"| {chip} | {cyc:,} | {mp[0]:,}-{mp[1]:,} | {fmt_ranges(h68)} | {fmt_ranges(h95)} | "
@@ -1174,9 +1282,18 @@ def main(argv=None):
     erase, _ = parse_prep_logs(args.logs)
     ref, worn = observation(erase)
     runs = sum(1 for p in args.logs if PREP_ERASE.search(Path(p).read_text(encoding="utf-8", errors="replace")))
-    r = invert(ref, worn, curves, fresh, args.scale, split, args.rate_range, runs, args.prep_indep, model, rho)
+    uids = {m for p in args.logs for m in PREP_UID.findall(Path(p).read_text(encoding="utf-8", errors="replace"))}
+    gen = MODELS[model].get("gen_split", False)
+    if MODELS[model].get("fv_only") and any(not u.startswith(FV_UID_PREFIX) for u in uids):
+        raise SystemExit(f"{model} 은 W25Q64FV 전용이다 — UID {' · '.join(sorted(uids))} 는 FV(앞바이트 {FV_UID_PREFIX})가 아니라 답하지 않는다. "
+                         "JV 등은 v5 에서 (로그 52 [D52-23])")
+    if gen and ref >= split and len(uids) != 1:
+        raise SystemExit(f"{model} 의 느린 무리는 UID 로 세대 띠를 고른다 — 로그의 UID 가 {len(uids)}개다 (한 칩의 prep 로그만 준다)")
+    uid = next(iter(uids)) if len(uids) == 1 else None
+    r = invert(ref, worn, curves, fresh, args.scale, split, args.rate_range, runs, args.prep_indep, model, rho, uid=uid)
     v4 = MODELS[model]["evidence"] == "neff"
-    out = [f"입력 A  기준(32-127) 소거 중앙값 {ref / 1000:.1f}ms → {r['group']} 무리 (교정 {r['chips']}) · 눈금 {args.scale} · R "
+    used = f"{calib_label(r['chips'])}" if gen else f"교정 {r['chips']}"     # v4.3 이하는 기록 형식 그대로
+    out = [f"입력 A  기준(32-127) 소거 중앙값 {ref / 1000:.1f}ms → {r['group']} 무리 ({used}) · 눈금 {args.scale} · R "
            + (f"{r['rate_range']:.2f} (σ_r {r['sigma_r']:.3f})" if v4 else f"{r['rate_range']:g}"),
            f"입력 B  마모 섹터 소거 {len(worn)}개 (prep {runs}회{' · 독립' if args.prep_indep else ''}"
            + (f" · ρ_s {rho['sector']:g} · ρ_p {rho['prep']:g} · ρ_chip {rho['chip']:g} · n_eff {r['evidence']:.2f}" if v4 else "") + "): "
@@ -1185,10 +1302,11 @@ def main(argv=None):
     if r["outside_at_map"]:
         out.append(f"주의    곡선 최우 지점(r 없이) 밴드 밖 관측 {r['outside_at_map']}/{r['n_obs']}" +
                    (" — 전부 밖: 교정 범위 밖이거나 무리 선택이 틀렸다" if r["outside_at_map"] == r["n_obs"] else ""))
-    uids = {m for p in args.logs for m in PREP_UID.findall(Path(p).read_text(encoding="utf-8", errors="replace"))}
+    if "bands" in r:                                         # 세대 경계 사이 — 화면에는 안 띄우고 기록에만 ([D52-21])
+        out.append("띠      UID 가 세대 경계 사이 — " + " · ".join(f"{GROUP_NAMES[g]} R {v:.2f}" for g, v in r["bands"].items()) + " 사후 반반")
     print("\n".join(screen(uids, erase, runs, ref, worn, r, r["rate_range"], split)))
     if args.out:                                             # 기록은 화면이 아니라 위의 줄들 — 블라인드 기록의 형식을 바꾸지 않는다
-        write_record(args.out, argv, args.logs, args.curves, out, model)
+        write_record(args.out, argv, args.logs, curve_src, out, model)
         print(f"기록 → {args.out}")
 
 
@@ -1204,7 +1322,8 @@ def write_record(path, argv, logs, curves_glob, out, model=MODEL_VERSION):
             "# 인자   " + " ".join(sys.argv[1:] if argv is None else argv),
             "# 입력"]
     head += [f"#   {hashlib.sha256(Path(p).read_bytes()).hexdigest()}  {p}" for p in logs]
-    head += ["# 교정 표"] + [f"#   {Path(c).resolve().relative_to(REPO)}" for c in sorted(glob.glob(curves_glob))]
+    paths = curve_paths(curves_glob)
+    head += [f"# 교정 표 {len(paths)}장"] + [f"#   {Path(c).resolve().relative_to(REPO)}" for c in paths]
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     Path(path).write_text("\n".join(head + [""] + out) + "\n", encoding="utf-8")
 
