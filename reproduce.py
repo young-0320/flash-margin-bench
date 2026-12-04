@@ -113,6 +113,9 @@ STEPS = {
                   artifacts=["build/vitis_smoke/core_smoke/build/core_smoke.elf"], tools=["vitis"]),
     "id": dict(cmd=vitis("build_flash_id.py"), done="== done:",
                artifacts=["build/vitis_id/flash_id/build/flash_id.elf"], tools=["vitis"]),
+    # 읽기 전용 FV · JV 명령 집합 판정 (재마킹 의심 칩). 마모 · 스윕 경로와 무관 — --only 로 지정
+    "fam": dict(cmd=vitis("build_flash_family.py"), done="== done:", default=False,
+                artifacts=["build/vitis_fam/flash_family/build/flash_family.elf"], tools=["vitis"]),
     # P/E 엔진 (워크플로 12). g2 XSA 소비. H 행에 박히는 git_rev 가 체크아웃과 같은지를 ⑥ 으로 본다 —
     # 커밋 전에 구운 ELF 를 실칩에 올리면 시험 기록의 신원이 한 커밋 어긋난다. 프리스케일러는 기본 64
     "wear": dict(cmd=vitis("build_flash_wear.py"), done="== done (git_rev",
