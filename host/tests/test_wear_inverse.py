@@ -383,8 +383,8 @@ def test_v4_synthetic_draws_from_quantiles_with_correlation(tmp_path):
 
 
 def test_v4_is_the_default_and_v3_is_reachable():
-    # 브랜치 inverse-v4.3-ceiling: 기본은 v4.3(v4 + 대표값 사후 평균), v4 · v3.2 는 그대로 고를 수 있다
-    assert wi.MODEL_VERSION == "v4.3" and set(wi.MODELS) == {"v3.2", "v4", "v4.3", "v4.4"}
+    # 2026-12-04 v4.4 등록(로그 52 [D52-25]) — 기본은 v4.4, v4.3 · v4 · v3.2 는 그대로 고를 수 있다
+    assert wi.MODEL_VERSION == "v4.4" and set(wi.MODELS) == {"v3.2", "v4", "v4.3", "v4.4"}
     assert wi.MODELS["v4.3"] == {**wi.MODELS["v4"], "point": "mean"}
     assert wi.MODELS["v4.4"] == {**wi.MODELS["v4.3"], "gen_split": True, "fv_only": True}   # v4.4 는 느린 띠 · FV 전용만 다르다 (로그 52 §22)
     assert wi.MODELS["v4"] == {"cell": "quantile", "evidence": "neff", "align": True, "rate": "speeds"}

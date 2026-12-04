@@ -54,7 +54,7 @@ import statistics
 from collections import defaultdict, namedtuple
 from pathlib import Path
 
-MODEL_VERSION = "v4.3"                     # 기록 파일(--out) 머리말에 찍는 버전 — docs/spec/s5.lifetime_inverse_model.md §2
+MODEL_VERSION = "v4.4"                     # 기록 파일(--out) 머리말에 찍는 버전 — docs/spec/s5.lifetime_inverse_model.md §2
 MODELS = {                                 # 버전별로 달라지는 네 자리 (나머지는 공통). --model 로 고른다
     "v3.2": {"cell": "gauss", "evidence": "one", "align": False, "rate": "fixed"},
     "v4": {"cell": "quantile", "evidence": "neff", "align": True, "rate": "speeds"},
