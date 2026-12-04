@@ -827,3 +827,29 @@ Updated: 2026-09-20
 | 2026-11-27 | chip25 | D1666C67A72B2835 | 0~6 | +1 | run_wear checkpoint (session 1795700791) | 체크포인트 100000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
 | 2026-11-27 | chip25 | D1666C67A72B2835 | 0~127 | +1 | flash_prep (batch 20261127T114731Z) |  |
 | 2026-12-03 | chip30 | D1628C6597471430 | 0~127 | +1 | flash_prep (batch 20261203T120446Z) |  |
+| 2026-12-03 | chip30 | D1628C6597471430 | 0~6 | +100 | run_wear accept (session 1796300717) | cycle 0→100 |
+| 2026-12-03 | chip30 | D1628C6597471430 | 0~6 | +1 | run_wear checkpoint (session 1796300717) | 체크포인트 100 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-03 | chip30 | D1628C6597471430 | 0~6 | +900 | run_wear accept (session 1796300717) | cycle 100→1000 |
+| 2026-12-03 | chip30 | D1628C6597471430 | 0~6 | +1 | run_wear checkpoint (session 1796300717) | 체크포인트 1000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-03 | chip30 | D1628C6597471430 | 0~6 | +2000 | run_wear accept (session 1796300717) | cycle 1000→3000 |
+| 2026-12-03 | chip30 | D1628C6597471430 | 0~6 | +1 | run_wear checkpoint (session 1796300717) | 체크포인트 3000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-03 | chip30 | D1628C6597471430 | 0~6 | +7000 | run_wear accept (session 1796300717) | cycle 3000→10000 |
+| 2026-12-03 | chip30 | D1628C6597471430 | 0~6 | +1 | run_wear checkpoint (session 1796300717) | 체크포인트 10000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-03 | chip30 | D1628C6597471430 | 0~6 | +10000 | run_wear accept (session 1796300717) | cycle 10000→20000 |
+| 2026-12-03 | chip30 | D1628C6597471430 | 0~6 | +1 | run_wear checkpoint (session 1796300717) | 체크포인트 20000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-03 | chip30 | D1628C6597471430 | 0~6 | +10000 | run_wear accept (session 1796300717) | cycle 20000→30000 |
+| 2026-12-03 | chip30 | D1628C6597471430 | 0~6 | +1 | run_wear checkpoint (session 1796300717) | 체크포인트 30000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-03 | chip30 | D1628C6597471430 | 0~6 | +10000 | run_wear accept (session 1796300717) | cycle 30000→40000 |
+| 2026-12-03 | chip30 | D1628C6597471430 | 0~6 | +1 | run_wear checkpoint (session 1796300717) | 체크포인트 40000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-03 | chip30 | D1628C6597471430 | 0~6 | +10000 | run_wear accept (session 1796300717) | cycle 40000→50000 |
+| 2026-12-03 | chip30 | D1628C6597471430 | 0~6 | +1 | run_wear checkpoint (session 1796300717) | 체크포인트 50000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-04 | chip30 | D1628C6597471430 | 0~6 | +10000 | run_wear accept (session 1796300717) | cycle 50000→60000 |
+| 2026-12-04 | chip30 | D1628C6597471430 | 0~6 | +1 | run_wear checkpoint (session 1796300717) | 체크포인트 60000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-04 | chip30 | D1628C6597471430 | 0~6 | +10000 | run_wear accept (session 1796300717) | cycle 60000→70000 |
+| 2026-12-04 | chip30 | D1628C6597471430 | 0~6 | +1 | run_wear checkpoint (session 1796300717) | 체크포인트 70000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-04 | chip30 | D1628C6597471430 | 0~6 | +10000 | run_wear accept (session 1796300717) | cycle 70000→80000 |
+| 2026-12-04 | chip30 | D1628C6597471430 | 0~6 | +1 | run_wear checkpoint (session 1796300717) | 체크포인트 80000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-04 | chip30 | D1628C6597471430 | 0~6 | +10000 | run_wear accept (session 1796300717) | cycle 80000→90000 |
+| 2026-12-04 | chip30 | D1628C6597471430 | 0~6 | +1 | run_wear checkpoint (session 1796300717) | 체크포인트 90000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-04 | chip30 | D1628C6597471430 | 0~6 | +10000 | run_wear accept (session 1796300717) | cycle 90000→100000 |
+| 2026-12-04 | chip30 | D1628C6597471430 | 0~6 | +1 | run_wear checkpoint (session 1796300717) | 체크포인트 100000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
