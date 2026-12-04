@@ -27,6 +27,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import wear_checkpoint_csv as wcc                           # noqa: E402
+import wear_inverse as wi                                   # noqa: E402
 
 ANALYSIS = REPO / "host" / "analysis"
 TEMP_LOGS = lambda chip: (f"temp_{chip}_*T??????Z.csv", f"temp_{chip}_*T??????Z_events.txt")   # temp_logger.py 원본만 — 요약 산출물(temp_<chip>_hourly.csv 등)은 아니다
@@ -116,6 +117,19 @@ def run(*args, out=None):
     return p
 
 
+def inverse_skip_reason(log):
+    """현행 역산 모델이 답하지 않는 계열의 칩이면 그 사유 한 줄, 아니면 None.
+    v4.4 는 FV 전용이라 JV 의 newchip 로그에 거절(종료 1)로 답한다 — 승격을 멈추지 않고 inverse.txt 에 사유를 남긴다 (로그 52 §23)."""
+    if not wi.MODELS[wi.MODEL_VERSION].get("fv_only"):
+        return None
+    uids = wi.PREP_UID.findall(Path(log).read_text(encoding="utf-8", errors="replace"))
+    other = sorted({u for u in uids if not u.startswith(wi.FV_UID_PREFIX)})
+    if not other:
+        return None
+    return (f"역산 생략 — {wi.MODEL_VERSION} 은 W25Q64FV 전용이다 (UID {' · '.join(other)}). "
+            "JV 등은 v5 (로그 52 [D52-23] · §23)\n")
+
+
 def cycle_weighted_mean(intervals_csv):
     for r in csv.DictReader(open(intervals_csv, newline="", encoding="utf-8")):
         if r["label"] == "마모 구간 전체 (사이클 가중)":
@@ -179,7 +193,12 @@ def stage(chip, temp=False, no_calib=False, drops=(), src=None, root=REPO):
     after = [s for s in wcc.session_logs(chip, data) if s["erase"] and s["t"] > last_t]
     if after:
         log = glob.glob(str(data / f"session_{chip}_*_{after[-1]['batch']}.log"))[0]
-        run(ANALYSIS / "wear_inverse.py", log, out=out / "inverse.txt")
+        skip = inverse_skip_reason(log)
+        if skip:
+            print(skip, end="")
+            (out / "inverse.txt").write_text(skip, encoding="utf-8")
+        else:
+            run(ANALYSIS / "wear_inverse.py", log, out=out / "inverse.txt")
     for r in (cps[0], cps[-1]):                             # 마진 전후 한 쌍 — 첫 · 마지막 체크포인트의 욕조 그림
         png = root / "build" / "plots" / f"bathtub_{r['sweep_csv'][:-4]}.png"
         if not png.exists():                                # 보드 B 묶음 등 — 같은 CSV 에서 다시 그린다

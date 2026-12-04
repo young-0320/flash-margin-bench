@@ -96,3 +96,12 @@ def test_put_keeps_line_endings_of_same_content(tmp_path):
     assert pe_end.put(src, dst) is False and dst.read_bytes() == b"a,b\n1,2\n"
     dst.unlink()
     assert pe_end.put(src, dst) is True and dst.read_bytes() == b"a,b\r\n1,2\r\n"
+
+
+def test_inverse_skip_reason_only_for_non_fv(tmp_path):
+    # v4.4 는 FV 전용 — JV newchip 로그면 역산 대신 사유를 남기고 승격은 계속 (로그 52 §23)
+    jv, fv = tmp_path / "jv.log", tmp_path / "fv.log"
+    jv.write_text("[13:42:03] #PREP UID DF6858705F745F33\n#PREP ERASE 0 35000\n", encoding="utf-8")
+    fv.write_text("[13:42:03] #PREP UID D1628C6597471430\n#PREP ERASE 0 53000\n", encoding="utf-8")
+    assert "DF6858705F745F33" in pe_end.inverse_skip_reason(jv)
+    assert pe_end.inverse_skip_reason(fv) is None
