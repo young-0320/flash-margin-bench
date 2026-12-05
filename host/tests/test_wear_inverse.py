@@ -384,9 +384,10 @@ def test_v4_synthetic_draws_from_quantiles_with_correlation(tmp_path):
 
 def test_v4_is_the_default_and_v3_is_reachable():
     # 2026-12-04 v4.4 등록(로그 52 [D52-25]) — 기본은 v4.4, v4.3 · v4 · v3.2 는 그대로 고를 수 있다
-    assert wi.MODEL_VERSION == "v4.4" and set(wi.MODELS) == {"v3.2", "v4", "v4.3", "v4.4"}
+    assert wi.MODEL_VERSION == "v4.4" and set(wi.MODELS) == {"v3.2", "v4", "v4.3", "v4.4", "v5"}
     assert wi.MODELS["v4.3"] == {**wi.MODELS["v4"], "point": "mean"}
     assert wi.MODELS["v4.4"] == {**wi.MODELS["v4.3"], "gen_split": True, "fv_only": True}   # v4.4 는 느린 띠 · FV 전용만 다르다 (로그 52 §22)
+    assert wi.MODELS["v5"] == {**wi.MODELS["v4.3"], "gen_split": True, "family": True}      # v5 는 FV 전용 대신 계열 판별 (로그 52 §24)
     assert wi.MODELS["v4"] == {"cell": "quantile", "evidence": "neff", "align": True, "rate": "speeds"}
     assert wi.RHO == {"sector": 0.00, "prep": 0.78, "chip": 0.21}   # v4.3 재측정(6장 판) — v4 등록값 0.29   # 2026-10-09 등록값 (inverse_v4_eval_2026-10.md) — 다시 재면 여기도 바꾼다
     assert wi.rate_label(None) == "유도 (σ_r)" and wi.rate_label(None, "v3.2").startswith("빠른 1.6")
@@ -443,3 +444,112 @@ def test_v44_refuses_non_fv_uid(tmp_path):
     log = _prep_log(tmp_path / "jv.log", "DF603D0357252F26")
     with pytest.raises(SystemExit, match="FV 전용"):
         wi.main([log, "--model", "v4.4"])
+
+
+# ---------- v5 — 욕조곡선 폭으로 계열을 가른다 (로그 52 §24 [D52-26] - [D52-28]) ----------
+
+def _newchip_log(path, uid, ref_us, worn_us, width_ps=None, program_us=None):
+    lines = [f"#PREP UID {uid}"] + [f"#PREP ERASE {s} {ref_us if s >= 7 else worn_us}" for s in range(128)]
+    if program_us is not None:
+        lines += [f"#PREP PROGRAM {s} {program_us}" for s in range(128)]
+    if width_ps is not None:
+        lines.append(f"[12:00:00]   분석 OK width@1e-2={width_ps} ps")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return str(path)
+
+
+def test_v5_classify_family_follows_width_and_flags_disagreement():
+    assert wi.family_of_width(38_900) == "jv" and wi.family_of_width(39_112) == "jv" and wi.family_of_width(39_113) == "fv"   # 원천 규칙 w > 문턱 → FV
+    ok = wi.classify_family(39_697, "D1628C6597471430", 6.73)
+    assert ok["family"] == "fv" and ok["mismatch"] == []
+    jv = wi.classify_family(38_790, "DF6858705F745F33", 5.79)
+    assert jv["family"] == "jv" and jv["mismatch"] == []
+    odd = wi.classify_family(38_800, "D1628C6597471430", 6.73)          # 폭은 JV · UID · 프로그램은 FV — 폭을 따르고 둘 다 경고
+    assert odd["family"] == "jv" and odd["mismatch"] == ["UID", "프로그램"]
+    ca = wi.classify_family(39_717, "CA6194A2C32F0733", None)            # UID 가 어느 쪽도 아님 · 프로그램 없음
+    assert ca["family"] == "fv" and ca["uid"] == "?" and ca["mismatch"] == ["UID"]
+
+
+def test_v5_calibration_adds_jv_fast_band_and_keeps_fv_bands():
+    paths = wi.calib_paths("v5")
+    assert [Path(p).name for p in paths[:13]] == [Path(p).name for p in wi.calib_paths("v4.4")] and len(paths) == 15
+    curves, fresh = wi.load_curves(paths), wi.load_fresh()
+    by = {}
+    for c in curves:
+        by.setdefault(wi.chip_group(c, fresh, 40_000, "v5"), []).append(c)
+    assert {k: sorted(v) for k, v in by.items()} == {
+        "fast": ["chip01", "chip02", "chip04", "chip06", "chip09", "chip18"],
+        "slow_old": ["chip03", "chip07", "chip08", "chip15"], "slow_new": ["chip12", "chip21", "chip25"], "jv_fast": ["chip10", "chip14"]}
+    assert all(q is not None for c in curves for secs in curves[c].values() for q in [cell.q for cell in secs.values()])
+
+
+def test_v5_answers_fv_exactly_like_v44():
+    # FV 칩에 대한 v5 의 답은 v4.4 와 같아야 한다 — JV 띠가 생겨도 FV 띠의 정렬 · σ_r 은 그대로 (로그 52 [D52-26])
+    fresh = wi.load_fresh()
+    c44, c5 = wi.load_curves(wi.calib_paths("v4.4")), wi.load_curves(wi.calib_paths("v5"))
+    for ref, cyc, uid in ((30_000, 40_001, "D1654C0000000000"), (50_000, 30_001, "D1628C0000000000"), (49_000, 60_001, "D1666C0000000000")):
+        src = "chip01" if ref < 40_000 else "chip15" if uid.startswith("D1628C") else "chip25"
+        worn = [c44[src][cyc][s].p50 * ref // fresh[src] for s in range(7)]
+        a = wi.invert(ref, worn, c44, fresh, "ratio", 40_000, None, preps=5, model="v4.4", uid=uid)
+        b = wi.invert(ref, worn, c5, fresh, "ratio", 40_000, None, preps=5, model="v5", uid=uid, family="fv")
+        assert a["group"] == b["group"] and a["chips"] == b["chips"] and a["rate_range"] == b["rate_range"]
+        assert a["post"] == b["post"] and a["hpd95"] == b["hpd95"]
+
+
+def test_v5_routes_jv_fast_and_refuses_jv_slow():
+    import pytest
+    fresh, curves = wi.load_fresh(), wi.load_curves(wi.calib_paths("v5"))
+    worn = [curves["chip14"][30_001][s].p50 * 35_000 // fresh["chip14"] for s in range(7)]
+    r = wi.invert(35_000, worn, curves, fresh, "ratio", 40_000, None, preps=5, model="v5", uid="DF6858705F745F33", family="jv")
+    assert r["group"] == "jv_fast" and sorted(r["chips"]) == ["chip10", "chip14"]
+    with pytest.raises(SystemExit, match="JV 느린 무리"):
+        wi.invert(52_000, worn, curves, fresh, "ratio", 40_000, None, model="v5", uid="DF603D0357252F26", family="jv")
+    with pytest.raises(SystemExit, match="계열"):
+        wi.invert(35_000, worn, curves, fresh, "ratio", 40_000, None, model="v5")
+
+
+def test_v5_refusal_reasons(tmp_path):
+    no_w = _newchip_log(tmp_path / "a.log", "DF6858705F745F33", 35_000, 60_000)
+    assert "욕조곡선 폭" in wi.refusal_reason([no_w], "v5")
+    assert wi.refusal_reason([no_w], "v5", width_ps=38_790) is None               # --width-ps 로 주면 된다
+    slow = _newchip_log(tmp_path / "b.log", "DF603D0357252F26", 52_600, 60_000, width_ps=38_897.27)
+    assert "JV 느린 무리" in wi.refusal_reason([slow], "v5")
+    fv = _newchip_log(tmp_path / "c.log", "D1628C6597471430", 53_200, 60_000, width_ps=39_697)
+    assert wi.refusal_reason([fv], "v5") is None
+    assert "FV 전용" in wi.refusal_reason([slow], "v4.4") and wi.refusal_reason([fv], "v4.4") is None
+
+
+def test_v5_main_warns_on_family_mismatch(tmp_path, capsys):
+    # 마킹 JV · 측정 FV 의 거꾸로 — UID · 프로그램은 FV 인데 폭이 JV 면 JV 빠른 띠로 가되 경고한다
+    log = _newchip_log(tmp_path / "m.log", "D16410866350E37A", 26_500, 40_000, width_ps=38_800, program_us=6_620)
+    out_path = tmp_path / "rec.txt"
+    wi.main([log, "--model", "v5", "--out", str(out_path)])
+    screen = capsys.readouterr().out
+    assert "W25Q64JV" in screen and "계열 불일치" in screen
+    rec = out_path.read_text(encoding="utf-8")
+    assert "계열    W25Q64JV" in rec and "경고    계열 불일치 — UID · 프로그램" in rec and "jv_fast 무리" in rec
+
+
+def test_v5_width_input_guards(tmp_path):
+    # 검토 D1 · D2 · D3 · D7 — 체크 FAIL 난 스윕 · 25MHz 가 아닌 로그의 폭은 안 쓴다, 칩이 섞인 로그는 거절, D1 아닌 UID 의 FV 느린 칩은 두 띠 반반
+    fail = tmp_path / "fail.log"
+    fail.write_text("#PREP UID D1652C0000000000\n" + "".join(f"#PREP ERASE {s} 29400\n" for s in range(128))
+                    + "[05:07:38]   분석 OK width@1e-2=2021.72 ps — 체크 FAIL 1건\n", encoding="utf-8")
+    assert wi.log_width([str(fail)]) is None and "체크 FAIL 없음" in wi.refusal_reason([str(fail)], "v5")
+    fast75 = tmp_path / "m75.log"
+    fast75.write_text("[13:41:53] batch x: mode=newchip chip=(미지정) mhz=75 pl=None\n#PREP UID D1652C0000000000\n"
+                      + "".join(f"#PREP ERASE {s} 29400\n" for s in range(128)) + "[13:50:00]   분석 OK width@1e-2=12161.4 ps\n", encoding="utf-8")
+    assert wi.log_width([str(fast75)]) is None
+    ok25 = _newchip_log(tmp_path / "ok.log", "D1652C0000000000", 29_400, 40_000, width_ps=39_603)
+    assert wi.log_width([ok25]) == 39_603
+    jv = _newchip_log(tmp_path / "jv.log", "DF6858705F745F33", 35_500, 40_000, width_ps=38_790)
+    assert "UID 가 2개" in wi.refusal_reason([ok25, jv], "v5")
+    assert wi.group_of(52_000, 40_000, "DF603D0357252F26", True, "fv") == "slow_gap"
+    assert wi.group_of(52_000, 40_000, "D1628C6597471430", True, "fv") == "slow_old"
+    assert wi.group_of(52_000, 40_000, "DF603D0357252F26", True, None) == "slow_old"     # v4.4 경로는 그대로 (D1 아닌 칩은 그 앞에서 거절된다)
+
+
+def test_v5_dx_study_is_refused():
+    import pytest
+    with pytest.raises(SystemExit):
+        wi.main(["--loco", "--loco-obs", "rows", "--dx", "5000", "--model", "v5"])

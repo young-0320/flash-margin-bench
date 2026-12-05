@@ -38,7 +38,7 @@ def score(chip, model):
         for rep in range(REPS):
             worn = ar.sample_rows(b, PREP_K, rng)
             r = wi.invert(fresh[chip], worn, cal, fresh, "ratio", SPLIT, None, preps=PREP_K, model=model, rho=wi.RHO,
-                          uid=wi.uid_of(chip))
+                          uid=wi.uid_of(chip), family=wi.model_family(chip, model))
             rows.append({"chip": chip, "group": r.get("group", "?"), "x": cyc, "rep": rep, "map": r["map"][0],
                          "med": r.get("point", r["median"])[0], "h68": r["hpd68"], "h95": r["hpd95"],
                          "in68": any(a <= cyc <= z for a, z in r["hpd68"]), "in95": any(a <= cyc <= z for a, z in r["hpd95"])})

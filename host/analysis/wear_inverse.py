@@ -61,11 +61,19 @@ MODELS = {                                 # 버전별로 달라지는 네 자�
     "v4.3": {"cell": "quantile", "evidence": "neff", "align": True, "rate": "speeds", "point": "mean"},   # 브랜치 inverse-v4.3-ceiling: 대표값 = 사후 평균
     # v4.4 — 느린 무리를 UID 세대로 두 띠(gen_split), FV 가 아닌 칩은 거절(fv_only). 나머지는 v4.3 그대로 (로그 52 §22 [D52-21] · [D52-23])
     "v4.4": {"cell": "quantile", "evidence": "neff", "align": True, "rate": "speeds", "point": "mean", "gen_split": True, "fv_only": True},
+    # v5 — 역산 앞단에서 욕조곡선 폭으로 계열(FV · JV)을 가르고 계열별 띠로 보낸다(family). FV 는 v4.4 그대로, JV 는 빠른 무리만 (로그 52 §24 [D52-26] - [D52-28])
+    "v5": {"cell": "quantile", "evidence": "neff", "align": True, "rate": "speeds", "point": "mean", "gen_split": True, "family": True},
 }                                          # (v4.3.2 — 로그 52 §15, docs/results/data/inverse_v4_3_ceiling_2026-10.md). 교정 칩은 CALIB, LOCO 의 A 행은 A_SESSIONS
 GEN_OLD_MAX = 0x642C                       # v4.4 세대 경계 — UID[2:6] 이 이 값 이하면 구세대(2013-14), GEN_NEW_MIN 이상이면 신세대(2014 말-2016).
 GEN_NEW_MIN = 0x6484                       # 사이는 느린 칩을 본 적이 없어 두 띠를 반반 섞는다. 근거: 로그 52 §21 · docs/results/data/inverse_v4_4_probe_2026-11.md
 FV_UID_PREFIX = "D1"                       # FV 의 UID 앞바이트 (JV 는 DF). v4.x 는 FV 전용 — [D52-23]
-GROUP_NAMES = {"fast": "빠른 무리", "slow": "느린 무리", "slow_old": "느린 구세대", "slow_new": "느린 신세대", "slow_gap": "느린 (세대 경계 사이)"}
+JV_UID_PREFIX = "DF"
+FAMILY_WIDTH_PS = 39_112                   # v5 계열 문턱 — 25MHz 폭(BER 1e-2)이 이보다 넓으면 FV, 아니면 JV. 마킹을 믿을 수 있는 학습 23칩 FV 39,327-39,802 ·
+                                           # JV 38,704-38,897 의 가운데 (로그 52 [D52-26] · docs/results/data/family_indicators_2026-12.md §1)
+FAMILY_PROGRAM_MS = 6.262                  # 교차 확인만 — 프로그램(섹터 32-127 중앙값)이 이보다 길면 FV, 아니면 JV (같은 문서, 문턱 6.26225). 어긋나면 폭을 따르고 경고 [D52-27]
+GROUP_NAMES = {"fast": "빠른 무리", "slow": "느린 무리", "slow_old": "느린 구세대", "slow_new": "느린 신세대", "slow_gap": "느린 (세대 경계 사이)",
+               "jv_fast": "JV 빠른 무리", "jv_slow": "JV 느린 무리"}
+FAMILY_NAMES = {"fv": "W25Q64FV", "jv": "W25Q64JV"}
 # 버전별 교정 칩 — 재현 가능한 판만 (옛 판까지의 표는 docs/spec/s5.lifetime_inverse_model.md). 개수는 목록에서 센다 [D52-22]
 CALIB = {
     "v4.3": ("wear_curves_chip01_2026-09.csv", "wear_curves_chip02_2026-10.csv", "wear_curves_chip03_2026-10.csv",
@@ -78,6 +86,7 @@ CALIB = {
              "wear_curves_chip12_ali_2026-10.csv", "wear_curves_chip21_nocal_2026-10.csv",
              "wear_curves_chip25_nocal_2026-11.csv"),                                                                  # 느린 신세대
 }
+CALIB["v5"] = CALIB["v4.4"] + ("wear_curves_chip10_nocal_2026-10.csv", "wear_curves_chip14_nocal_2026-10.csv")   # + JV 빠른 (chip33 은 마모 뒤)
 RHO = {"sector": 0.00, "prep": 0.78, "chip": 0.21}   # v4.3 재측정 (2026-10-21 6장 판 `--rho --prep-k 5`, 4,450표 — 빠른 0.24 · 느린 0.01). v4 등록값은 0.29 · v4 상관 — 같은 prep 안 섹터 간(ρ_s) · 같은 섹터 prep 간(ρ_p) · 칩 효과(ρ_chip — 이 칩이
                                            # 교정 혼합에서 7섹터 공통으로 벗어나는 몫, 섹터·prep 을 늘려도 안 준다). `--rho` 로 잰 값을 여기 등록한다.
                                            # 등록 2026-10-09 (한영웅): `--rho --prep-k 5` · 교정 8칩 A 행 · seed 0 — ρ_s 0.00 (전체 중앙값) · ρ_p 0.78 (전체 중앙값) ·
@@ -105,6 +114,9 @@ LOCO_CYCLES = (1_000, 3_000, 10_000, 20_000, 30_000, 40_000, 50_000, 60_000, 70_
 PREP_ERASE = re.compile(r"#PREP ERASE (\d+) (\d+)\s*$", re.M)
 PREP_PROGRAM = re.compile(r"#PREP PROGRAM (\d+) (\d+)\s*$", re.M)
 PREP_UID = re.compile(r"#PREP UID ([0-9A-F]{16})")
+SWEEP_WIDTH = re.compile(r"width@1e-2=([0-9.]+) ps[ \t]*$", re.M)   # newchip 세션 로그의 스윕 분석 줄 — v5 의 계열 판별 입력. 「— 체크 FAIL N건」 이 붙은 줄은 안 맞는다
+SWEEP_MHZ = re.compile(r"\bmhz=(\d+)")                       # 세션 로그의 batch 줄 — 문턱은 25MHz 폭이라 다른 클럭의 폭은 쓰지 않는다
+FAMILY_MHZ = 25
 RATED = 100_000                            # 정격 내구 — W25Q64JV 데이터시트 "Min. 100K per sector" (docs/ref)
 GRADES = ((0.01, "신품"), (0.20, "저마모"), (0.60, "중마모"), (1.00, "고마모"))   # 정격 대비 상한 — 20-60% 는 빠른 무리의 계단 구간
 
@@ -167,6 +179,48 @@ def parse_prep_logs(paths):
     return erase, program
 
 
+def log_width(paths):
+    """세션 로그들의 25MHz 폭(BER 1e-2) — 여럿이면 중앙값, 없으면 None. 체크 FAIL 난 스윕 · 25MHz 가 아닌 로그의 폭은 뺀다."""
+    vals = []
+    for p in paths:
+        txt = Path(p).read_text(encoding="utf-8", errors="replace")
+        mhz = SWEEP_MHZ.search(txt)
+        if mhz and int(mhz.group(1)) != FAMILY_MHZ:           # 문턱은 25MHz 폭 — 다른 클럭의 폭은 단위 구간부터 다르다
+            continue
+        vals += [float(v) for v in SWEEP_WIDTH.findall(txt)]
+    return statistics.median(vals) if vals else None
+
+
+def program_ms(program):
+    """prep 의 섹터 32-127 프로그램 시간 중앙값 (ms) — v5 계열 교차 확인용. 없으면 None."""
+    vals = [v for s in REFERENCE for v in program.get(s, [])]
+    return statistics.median(vals) / 1000 if vals else None
+
+
+def refusal_reason(paths, model=MODEL_VERSION, width_ps=None, split_us=40_000):
+    """이 로그들에 모델이 답하지 않으면 그 사유 한 줄, 답하면 None. main 과 pe_end 가 같이 쓴다 (사유를 한 곳에서 정한다).
+    v4.x(fv_only): UID 가 FV 가 아니면 [D52-23]. v5(family): 폭이 없으면 · JV 느린 무리면 [D52-28]."""
+    m = MODELS[model]
+    texts = [Path(p).read_text(encoding="utf-8", errors="replace") for p in paths]
+    uids = {u for t in texts for u in PREP_UID.findall(t)}
+    if m.get("fv_only") and any(not u.startswith(FV_UID_PREFIX) for u in uids):
+        return (f"{model} 은 W25Q64FV 전용이다 — UID {' · '.join(sorted(uids))} 는 FV(앞바이트 {FV_UID_PREFIX})가 아니라 답하지 않는다. "
+                "JV 등은 v5 에서 (로그 52 [D52-23])")
+    if m.get("family"):
+        if len(uids) > 1:
+            return f"{model} 은 한 칩의 로그만 받는다 — 로그의 UID 가 {len(uids)}개다 ({' · '.join(sorted(uids))})"
+        w = width_ps if width_ps is not None else log_width(paths)
+        if w is None:
+            return (f"{model} 은 욕조곡선 폭으로 계열을 가른다 — 로그에 쓸 수 있는 25MHz 스윕 폭(width@1e-2, 체크 FAIL 없음)이 없다. "
+                    "newchip 세션 로그(스윕 포함)를 주거나 --width-ps 로 준다 (로그 52 [D52-26])")
+        if family_of_width(w) == "jv":
+            erase, _ = parse_prep_logs(paths)
+            ref, _ = observation(erase)
+            if ref >= split_us:
+                return JV_SLOW_REFUSAL.format(model=model)
+    return None
+
+
 def observation(erase):
     """입력 A(신품값)와 B(마모 섹터 소거 시간 목록)."""
     ref = [v for s in REFERENCE for v in erase.get(s, [])]
@@ -194,11 +248,54 @@ def uid_of(chip):
     return _UIDS.get(chip)
 
 
-def group_of(fresh_us, split_us, uid=None, gen_split=False):
+def load_widths(path=SURVEY_CSV):
+    """신품 집계표 → {chip: 25MHz 폭 ps}. v5 교정 칩의 계열 판정용."""
+    with open(path, newline="", encoding="utf-8") as f:
+        return {r["label"]: float(r["width_1e2_ps"]) for r in csv.DictReader(f) if r["width_1e2_ps"]}
+
+
+_WIDTHS = None
+
+
+def width_of(chip):
+    global _WIDTHS
+    if _WIDTHS is None:
+        _WIDTHS = load_widths()
+    return _WIDTHS.get(chip)
+
+
+def family_of_width(width_ps):
+    """v5 의 계열 — 욕조곡선 폭 하나로 ([D52-26])."""
+    return "fv" if width_ps > FAMILY_WIDTH_PS else "jv"
+
+
+def chip_family(chip):
+    """교정 · 채점 칩의 계열 — 신품 집계표의 폭에서."""
+    w = width_of(chip)
+    if w is None:
+        raise SystemExit(f"{chip} 의 신품 폭이 집계표에 없다 — v5 는 폭으로 계열을 가른다")
+    return family_of_width(w)
+
+
+def classify_family(width_ps, uid=None, program_ms=None):
+    """v5 계열 판별 — 폭으로 정하고([D52-26]) UID 앞바이트 · 프로그램 시간은 교차 확인만. 어긋나면 폭을 따르고 mismatch 에 적는다([D52-27])."""
+    fam = family_of_width(width_ps)
+    by_uid = None if not uid else "fv" if uid.startswith(FV_UID_PREFIX) else "jv" if uid.startswith(JV_UID_PREFIX) else "?"
+    by_prog = None if program_ms is None else "fv" if program_ms > FAMILY_PROGRAM_MS else "jv"
+    off = [name for name, v in (("UID", by_uid), ("프로그램", by_prog)) if v is not None and v != fam]
+    return {"family": fam, "width_ps": width_ps, "uid": by_uid, "program": by_prog, "program_ms": program_ms, "mismatch": off}
+
+
+def group_of(fresh_us, split_us, uid=None, gen_split=False, family=None):
     """무리 — 신품 소거로 빠름/느림. gen_split(v4.4)이고 UID 가 있으면 느린 무리를 UID[2:6] 세대로 한 번 더 가른다
-    (구 · 신 · 경계 사이). UID 가 없으면 「slow」 그대로 — 현장 입력은 main 이 UID 를 요구한다."""
+    (구 · 신 · 경계 사이). UID 가 없으면 「slow」 그대로 — 현장 입력은 main 이 UID 를 요구한다.
+    family="jv"(v5)면 JV 띠 — 빠름/느림만, 세대 가르기 없음."""
+    if family == "jv":
+        return "jv_fast" if fresh_us < split_us else "jv_slow"
     if fresh_us < split_us:
         return "fast"
+    if family == "fv" and gen_split and uid and not uid.startswith(FV_UID_PREFIX):
+        return "slow_gap"                                 # v5 — 폭은 FV 인데 UID 가 D1 이 아니면 세대를 못 읽는다 → 두 띠 반반
     if not (gen_split and uid):
         return "slow"
     g = int(uid[2:6], 16)
@@ -206,8 +303,13 @@ def group_of(fresh_us, split_us, uid=None, gen_split=False):
 
 
 def chip_group(chip, fresh, split_us, model=MODEL_VERSION):
-    """교정 칩의 무리 — 신품값은 fresh, UID 는 신품 집계표에서."""
-    return group_of(fresh[chip], split_us, uid_of(chip), MODELS[model].get("gen_split", False))
+    """교정 칩의 무리 — 신품값은 fresh, UID · 폭(v5 계열)은 신품 집계표에서."""
+    return group_of(fresh[chip], split_us, uid_of(chip), MODELS[model].get("gen_split", False), model_family(chip, model))
+
+
+def model_family(chip, model):
+    """계열을 가르는 모델(v5)이면 그 칩의 계열, 아니면 None (v4.x 이하는 계열 없이 무리만)."""
+    return chip_family(chip) if MODELS[model].get("family") else None
 
 
 def base_group(grp):
@@ -434,10 +536,18 @@ def fit(curves, fresh, grp, scale, split_us, model=MODEL_VERSION, rate_range=Non
 
 
 def invert(ref_us, worn_us, curves, fresh, scale, split_us, rate_range=1.0, preps=1, prep_indep=False, model=MODEL_VERSION, rho=RHO,
-           support=None, prior=None, uid=None):
+           support=None, prior=None, uid=None, family=None):
     """입력 A·B → 결과 dict. 눈금 변환은 여기서만 한다. preps 는 prep 횟수(관측 = 섹터 × preps).
-    uid 는 v4.4 의 세대 판정용 — 경계 사이(slow_gap)면 두 띠의 사후를 반반 섞는다 ([D52-21])."""
-    grp = group_of(ref_us, split_us, uid, MODELS[model].get("gen_split", False))
+    uid 는 v4.4 의 세대 판정용 — 경계 사이(slow_gap)면 두 띠의 사후를 반반 섞는다 ([D52-21]).
+    family 는 v5 의 계열("fv" · "jv") — 계열을 가르는 모델이면 꼭 준다. JV 느린 무리는 답하지 않는다 ([D52-28])."""
+    if MODELS[model].get("family"):
+        if family not in FAMILY_NAMES:
+            raise SystemExit(f"{model} 은 계열(fv · jv)이 있어야 띠를 고른다")
+    else:
+        family = None
+    grp = group_of(ref_us, split_us, uid, MODELS[model].get("gen_split", False), family)
+    if grp == "jv_slow":
+        raise SystemExit(JV_SLOW_REFUSAL.format(model=model))
     if grp != "slow_gap":
         return _invert_band(grp, ref_us, worn_us, curves, fresh, scale, split_us, rate_range, preps, prep_indep, model, rho, support, prior)
     parts = [_invert_band(g, ref_us, worn_us, curves, fresh, scale, split_us, rate_range, preps, prep_indep, model, rho, support, prior)
@@ -448,6 +558,10 @@ def invert(ref_us, worn_us, curves, fresh, scale, split_us, rate_range=1.0, prep
             "outside_at_map": min(p["outside_at_map"] for p in parts), "below_first": min(p["below_first"] for p in parts),
             "rate_range": max(p["rate_range"] for p in parts), "sigma_r": max(p["sigma_r"] for p in parts),   # 표시용 — 넓은 쪽
             "bands": {p["group"]: p["rate_range"] for p in parts}}
+
+
+JV_SLOW_REFUSAL = ("{model} 은 JV 느린 무리(신품 소거 40ms 이상)에 답하지 않는다 — 교정이 chip32 한 칩뿐이라 띠 폭을 못 잰다. "
+                   "최종 보고서(12/22)까지 (로그 52 [D52-28])")
 
 
 def _summarize(post, m):
@@ -556,8 +670,21 @@ def chip_label(uids):
     return f"{label} (UID {uid})" if label else f"UID {uid} (등록부에 없음)"
 
 
-def screen(uids, sectors, runs, ref, worn, r, rate_range, split_us):
-    """시연용 결과 화면 — 무엇을 쟀고 · 무엇과 비교했나 → 분포와 숫자 → 판정."""
+def family_line(fam):
+    """v5 계열 판별 한 줄 (기록용)."""
+    side = lambda v: {"fv": "FV", "jv": "JV", "?": "어느 쪽도 아님"}.get(v, "—")
+    prog = "—" if fam["program_ms"] is None else f"{fam['program_ms']:.2f}ms → {side(fam['program'])}"
+    return (f"계열    {FAMILY_NAMES[fam['family']]} — 욕조곡선 폭 {fam['width_ps']:,.0f}ps (JV ≤ {FAMILY_WIDTH_PS:,} < FV) · "
+            f"교차 확인 UID → {side(fam['uid'])} · 프로그램 {prog}")
+
+
+def mismatch_line(fam):
+    return (f"경고    계열 불일치 — {' · '.join(fam['mismatch'])} 이(가) 폭과 다른 계열을 가리킨다. 폭을 따른다 "
+            "(로그 52 [D52-27] — 재마킹 · 다른 다이 의심, 로그 56)")
+
+
+def screen(uids, sectors, runs, ref, worn, r, rate_range, split_us, fam=None):
+    """시연용 결과 화면 — 무엇을 쟀고 · 무엇과 비교했나 → 분포와 숫자 → 판정. fam 은 v5 계열 판별(없으면 v4.x 화면 그대로)."""
     rule = "─" * 61
     med = statistics.median(worn)
     a, b = r.get("point", r["median"])
@@ -568,13 +695,16 @@ def screen(uids, sectors, runs, ref, worn, r, rate_range, split_us):
         t = top * k // 4
         axis += " " * max(1 if k else 0, round(width * k / 4) - len(axis)) + ("0" if t == 0 else f"{t // 1000}k")
     name, span, p = grade(r["post"])
-    fast = r["group"] == "fast"
+    fast = r["group"] in ("fast", "jv_fast")
     rated = f"{RATED // 10_000}만 회" if RATED % 10_000 == 0 else f"{RATED:,} 회"
     used = "1% 미만" if (a + b) / 2 < RATED / 100 else f"약 {round((a + b) / 2 / RATED * 100)}%"
     upper = f"95% 상한으로 잡아도 {math.ceil(hi95 / RATED * 100)}%" if hi95 < RATED else "95% 상한은 정격 끝"
     fresh_side = r["outside_at_map"] and r["below_first"] == r["outside_at_map"]
     out = ["── 수명 역산 " + "─" * 48,
            _row("칩", chip_label(uids)),
+           *([_row("계열", f"{FAMILY_NAMES[fam['family']]} — 욕조곡선 폭 {fam['width_ps']:,.0f}ps "
+                     f"({'JV' if fam['family'] == 'jv' else 'FV'} 쪽, 문턱 {FAMILY_WIDTH_PS:,}ps)")] if fam else []),
+           *([_row("주의", f"계열 불일치 — {' · '.join(fam['mismatch'])} 은(는) 다른 계열 (폭을 따름, 재마킹 의심)")] if fam and fam["mismatch"] else []),
            _row("측정", f"섹터 {min(sectors)}-{max(sectors)}, 소거 시간 {runs}회 측정"),
            _row("기준 섹터", f"{REFERENCE.start}-{REFERENCE.stop - 1} 섹터, 소거 시간 {ref / 1000:.1f}ms → "
                 f"{'빠른' if fast else '느린'} 무리 ({split_us / 1000:g}ms {'미만' if fast else '이상'})"),
@@ -613,7 +743,8 @@ def loco(curves, fresh, scale, split_us, cycles=LOCO_CYCLES, rate_range=1.0, mod
             if b not in curves[chip]:
                 continue                                  # 공백 구간 (chip07 60k·80k)
             worn = [c.p50 for c in curves[chip][b].values()]
-            r = invert(fresh[chip], worn, rest, fresh, scale, split_us, rate_range, model=model, rho=rho, uid=uid_of(chip))
+            r = invert(fresh[chip], worn, rest, fresh, scale, split_us, rate_range, model=model, rho=rho, uid=uid_of(chip),
+                       family=model_family(chip, model))
             in68 = any(a <= cyc <= z for a, z in r["hpd68"])
             in95 = any(a <= cyc <= z for a, z in r["hpd95"])
             rows.append((chip, cyc, r.get("point", r["median"]), r["hpd68"], r["hpd95"], in68, in95))
@@ -796,13 +927,13 @@ def rho_from_preps(erase, preps):
     return variance_components([[erase[s][p] for s in WORN] for p in range(preps)])
 
 
-def chip_effect_tables(curves, fresh, arows, split_us, scale, per_bin, rng):
+def chip_effect_tables(curves, fresh, arows, split_us, scale, per_bin, rng, model=MODEL_VERSION):
     """ρ_chip 측정용 — 교정 칩 j 마다 자기 1k 구간 b 의 A 행 한 줄(7섹터)을, 나머지 칩들의 정렬된 혼합(공통 시계 b·r̂_j 의 구성원 p50 중앙값)과
     비교한 로그 잔차 7개를 한 표로. 구간마다 per_bin 줄. 칩 안 표로는 칩 효과가 평균에 묻혀 보이지 않으니, 칩을 하나씩 빼고 나머지와 비교해야 보인다.
     속도 r̂ 는 전체 교정에서 한 번(측정이지 블라인드가 아니다). → [(chip, [잔차 7개]), ...]"""
     tables = []
-    for grp in sorted({chip_group(c, fresh, split_us) for c in curves}):
-        chips = [c for c in sorted(curves) if chip_group(c, fresh, split_us) == grp]
+    for grp in sorted({chip_group(c, fresh, split_us, model) for c in curves}):
+        chips = [c for c in sorted(curves) if chip_group(c, fresh, split_us, model) == grp]
         if len(chips) < 2:
             continue
         speeds = chip_speeds(curves, fresh, chips)
@@ -920,7 +1051,8 @@ def loco_study(curves, fresh, scale, split_us, rate_range, obs_mode="p50", prep_
                     h68, h95 = ranges(hpd(post, 0.68)), ranges(hpd(post, 0.95))
                 else:
                     r = invert(fresh[chip], worn, rest, fresh, scale, split_us, rate_range,
-                               preps=prep_k if obs_mode == "rows" else 1, model=model, rho=rho, support=support, prior=prior, uid=uid_of(chip))
+                               preps=prep_k if obs_mode == "rows" else 1, model=model, rho=rho, support=support, prior=prior, uid=uid_of(chip),
+                               family=model_family(chip, model))
                     top, med, h68, h95 = r["map"][0], r.get("point", r["median"])[0], r["hpd68"], r["hpd95"]
                     post = r["post"]
                 rows.append({"chip": chip, "group": grp, "x": cyc, "rep": rep, "map": top, "med": med, "h68": h68, "h95": h95,
@@ -976,7 +1108,7 @@ def print_study(rows, skipped, label):
         print(f"  판정에서 뺀 점: {chip} x={cyc:,} — {why}")
 
 
-def step_slope_counts(arows, fresh, split_us, dx):
+def step_slope_counts(arows, fresh, split_us, dx, model=MODEL_VERSION):
     """칩별로 1k 구간 시작점마다 창 [b, b+Δx) 기울기 ≤ 0 인 구간 수 / 전체 (0-100k 안, 창이 서는 곳만)."""
     out = []
     for chip in sorted(arows):
@@ -987,7 +1119,7 @@ def step_slope_counts(arows, fresh, split_us, dx):
                 continue
             n += 1
             neg += w[0] <= 0
-        out.append((chip, chip_group(chip, fresh, split_us), neg, n))
+        out.append((chip, chip_group(chip, fresh, split_us, model), neg, n))
     return out
 
 
@@ -1013,13 +1145,13 @@ def pair_speed(curves, fresh, a, b, lo=1_000, hi=MAX_CYCLE):
     return best
 
 
-def rate_rule(curves, fresh, split_us):
+def rate_rule(curves, fresh, split_us, model=MODEL_VERSION):
     """(참고용 — 2026-10-01 [D48-60] 에서 기본 R 로 쓰지 않기로 했다: 교정 곡선 혼합이 이미 칩 산포를 품으므로 이 값은 두 번 센다)
     R 의 규칙 (로그 48 [D48-42]·[D48-53]): 무리 안 모든 쌍(r 은 a→b · b→a 양방향 로그 평균)의 |ln r| 평균 ÷ 1.13 = 개체 표준편차 σ, R = exp(√2 · 1.96 · σ).
     → (R, σ, [(a, b, r, rmse, n)])."""
     groups = defaultdict(list)
     for c in sorted(curves):
-        groups[chip_group(c, fresh, split_us)].append(c)
+        groups[chip_group(c, fresh, split_us, model)].append(c)
     pairs = []
     for chips in groups.values():
         for i, a in enumerate(chips):
@@ -1161,10 +1293,13 @@ def main(argv=None):
     ap.add_argument("--synthetic", type=int, metavar="N", help="합성 복원 — 가정대로 만든 가짜 칩 N 개로 포함률을 잰다 (prep 1·5회, 수정 전후, 교정 포함·제외)")
     ap.add_argument("--prep-indep", action="store_true", help="시험용: 따로 돌린 prep 을 독립 관측으로 친다 (기본은 prep 전부를 관측 하나로 — 처음 보는 칩에서 과신하지 않는다)")
     ap.add_argument("--plot", metavar="경로", help="--synthetic 결과 그림 (PNG)")
+    ap.add_argument("--width-ps", type=float, default=None, help="v5: 25MHz 폭(BER 1e-2, ps) — 로그에 스윕 분석 줄이 없을 때 (기본은 로그의 width@1e-2)")
     ap.add_argument("--out", metavar="경로", help="추정 결과를 파일로도 쓴다 — 머리말에 git_rev · 인자 · 입력 로그 sha256 · 교정 표 (블라인드 기록용)")
     args = ap.parse_args(argv)
 
     model = args.model
+    if args.dx and MODELS[model].get("family"):              # Δx 연구는 무리별 R 상수(RATE_RANGE)를 쓰는데 JV 띠의 값이 없다
+        ap.error(f"--dx 부속 연구는 {model}(계열 판별)에서 돌리지 않는다 — v4.x 로")
     curve_src = calib_paths(model) if args.curves is None else args.curves
     curves, fresh = load_curves(curve_src), load_fresh()
     split = args.split_ms * 1000
@@ -1173,7 +1308,7 @@ def main(argv=None):
            "chip": RHO["chip"] if args.rho_chip is None else args.rho_chip}
 
     if args.rate_rule:
-        R, sigma, pairs = rate_rule(curves, fresh, split)
+        R, sigma, pairs = rate_rule(curves, fresh, split, model)
         print(f"R 규칙 · {calib_label(curves)} · 경계 {args.split_ms:g}ms")
         for a, b, r, rmse, n in pairs:
             print(f"  {a} 대 {b}: r {r:.3f} (|ln r| {abs(math.log(r)):.3f}) · 맞춤 rmse {rmse:.3f} · {n}점")
@@ -1210,12 +1345,12 @@ def main(argv=None):
             erase, _ = parse_prep_logs(args.logs)
             rs, rp = rho_from_preps(erase, len(args.logs))
             print(f"prep 로그 {len(args.logs)}개 (표 하나): ρ_s {rs:.2f} · ρ_p {rp:.2f} — 마모 루프의 값과 비슷한지 본다")
-        tables = chip_effect_tables(curves, fresh, arows, split, args.scale, args.prep_k, random.Random(f"{args.seed}:chip"))
+        tables = chip_effect_tables(curves, fresh, arows, split, args.scale, args.prep_k, random.Random(f"{args.seed}:chip"), model)
         if tables:
             print(f"ρ_chip 측정 · 칩을 하나씩 빼고 나머지 정렬 혼합과 비교한 A 행 잔차(로그 · 7섹터) · 구간당 {args.prep_k}줄 · 눈금 {args.scale}")
             print("| 무리 | 표 수 | ρ_chip | 칩별 잔차 평균 (7섹터 평균의 중앙값) |\n|---|---|---|---|")
-            for g, name in [(g, GROUP_NAMES[g]) for g in sorted({chip_group(c, fresh, split) for c, _ in tables})] + [(None, "전체")]:
-                sub = [(c, t) for c, t in tables if g is None or chip_group(c, fresh, split) == g]
+            for g, name in [(g, GROUP_NAMES[g]) for g in sorted({chip_group(c, fresh, split, model) for c, _ in tables})] + [(None, "전체")]:
+                sub = [(c, t) for c, t in tables if g is None or chip_group(c, fresh, split, model) == g]
                 if len(sub) < 2:
                     continue
                 by = defaultdict(list)
@@ -1260,7 +1395,7 @@ def main(argv=None):
         print_study(rows, skipped, label)
         if args.dx:
             print(f"창 기울기 ≤ 0 인 1k 구간 (Δx {args.dx:,}, 0-100k):")
-            for chip, grp, neg, n in step_slope_counts(arows, fresh, split, args.dx):
+            for chip, grp, neg, n in step_slope_counts(arows, fresh, split, args.dx, model):
                 print(f"  {chip} ({grp}) {neg}/{n}")
             fast = [r for r in rows if r["group"] == "fast" and r["rep"] == 0]
             print(f"  빠른 무리 LOCO 점의 관측 기울기 ≤ 0: {sum(r['slope'] <= 0 for r in fast)}/{len(fast)}")
@@ -1283,18 +1418,22 @@ def main(argv=None):
 
     if not args.logs:
         ap.error("prep 세션 로그를 주거나 --loco")
-    erase, _ = parse_prep_logs(args.logs)
+    why = refusal_reason(args.logs, model, args.width_ps, split)
+    if why:
+        raise SystemExit(why)
+    erase, program = parse_prep_logs(args.logs)
     ref, worn = observation(erase)
     runs = sum(1 for p in args.logs if PREP_ERASE.search(Path(p).read_text(encoding="utf-8", errors="replace")))
     uids = {m for p in args.logs for m in PREP_UID.findall(Path(p).read_text(encoding="utf-8", errors="replace"))}
     gen = MODELS[model].get("gen_split", False)
-    if MODELS[model].get("fv_only") and any(not u.startswith(FV_UID_PREFIX) for u in uids):
-        raise SystemExit(f"{model} 은 W25Q64FV 전용이다 — UID {' · '.join(sorted(uids))} 는 FV(앞바이트 {FV_UID_PREFIX})가 아니라 답하지 않는다. "
-                         "JV 등은 v5 에서 (로그 52 [D52-23])")
-    if gen and ref >= split and len(uids) != 1:
-        raise SystemExit(f"{model} 의 느린 무리는 UID 로 세대 띠를 고른다 — 로그의 UID 가 {len(uids)}개다 (한 칩의 prep 로그만 준다)")
     uid = next(iter(uids)) if len(uids) == 1 else None
-    r = invert(ref, worn, curves, fresh, args.scale, split, args.rate_range, runs, args.prep_indep, model, rho, uid=uid)
+    fam = None
+    if MODELS[model].get("family"):                          # v5 — 폭으로 계열, UID · 프로그램은 교차 확인 ([D52-26] · [D52-27])
+        fam = classify_family(args.width_ps if args.width_ps is not None else log_width(args.logs), uid, program_ms(program))
+    if gen and ref >= split and len(uids) != 1 and (fam is None or fam["family"] == "fv"):
+        raise SystemExit(f"{model} 의 느린 무리는 UID 로 세대 띠를 고른다 — 로그의 UID 가 {len(uids)}개다 (한 칩의 prep 로그만 준다)")
+    r = invert(ref, worn, curves, fresh, args.scale, split, args.rate_range, runs, args.prep_indep, model, rho, uid=uid,
+               family=fam["family"] if fam else None)
     v4 = MODELS[model]["evidence"] == "neff"
     used = f"{calib_label(r['chips'])}" if gen else f"교정 {r['chips']}"     # v4.3 이하는 기록 형식 그대로
     out = [f"입력 A  기준(32-127) 소거 중앙값 {ref / 1000:.1f}ms → {r['group']} 무리 ({used}) · 눈금 {args.scale} · R "
@@ -1306,9 +1445,14 @@ def main(argv=None):
     if r["outside_at_map"]:
         out.append(f"주의    곡선 최우 지점(r 없이) 밴드 밖 관측 {r['outside_at_map']}/{r['n_obs']}" +
                    (" — 전부 밖: 교정 범위 밖이거나 무리 선택이 틀렸다" if r["outside_at_map"] == r["n_obs"] else ""))
+    if fam:
+        out.insert(0, family_line(fam))
+        if fam["mismatch"]:
+            out.insert(1, mismatch_line(fam))
     if "bands" in r:                                         # 세대 경계 사이 — 화면에는 안 띄우고 기록에만 ([D52-21])
-        out.append("띠      UID 가 세대 경계 사이 — " + " · ".join(f"{GROUP_NAMES[g]} R {v:.2f}" for g, v in r["bands"].items()) + " 사후 반반")
-    print("\n".join(screen(uids, erase, runs, ref, worn, r, r["rate_range"], split)))
+        why_gap = "UID 가 세대 경계 사이" if uid and uid.startswith(FV_UID_PREFIX) else "UID 가 FV(D1) 가 아니라 세대를 못 읽음"
+        out.append(f"띠      {why_gap} — " + " · ".join(f"{GROUP_NAMES[g]} R {v:.2f}" for g, v in r["bands"].items()) + " 사후 반반")
+    print("\n".join(screen(uids, erase, runs, ref, worn, r, r["rate_range"], split, fam)))
     if args.out:                                             # 기록은 화면이 아니라 위의 줄들 — 블라인드 기록의 형식을 바꾸지 않는다
         write_record(args.out, argv, args.logs, curve_src, out, model)
         print(f"기록 → {args.out}")
