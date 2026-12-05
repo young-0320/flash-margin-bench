@@ -64,14 +64,15 @@ MODELS = {                                 # 버전별로 달라지는 네 자�
     # v5 — 역산 앞단에서 욕조곡선 폭으로 계열(FV · JV)을 가르고 계열별 띠로 보낸다(family). FV 는 v4.4 그대로, JV 는 빠른 무리만 (로그 52 §24 [D52-26] - [D52-28])
     "v5": {"cell": "quantile", "evidence": "neff", "align": True, "rate": "speeds", "point": "mean", "gen_split": True, "family": True},
 }                                          # (v4.3.2 — 로그 52 §15, docs/results/data/inverse_v4_3_ceiling_2026-10.md). 교정 칩은 CALIB, LOCO 의 A 행은 A_SESSIONS
-GEN_OLD_MAX = 0x642C                       # v4.4 세대 경계 — UID[2:6] 이 이 값 이하면 구세대(2013-14), GEN_NEW_MIN 이상이면 신세대(2014 말-2016).
+GEN_OLD_MAX = 0x642C                       # v4.4 노화형 경계 — UID[2:6] 이 이 값 이하면 완만 노화형(생산 2013-14), GEN_NEW_MIN 이상이면 가파른 노화형(2014 말-2016).
+                                           # 이름은 2026-12-05 「구세대 · 신세대」 에서 바꿨다 — 제품 세대(FV → JV)로 읽히지 않게 (로그 52 [D52-29]). 키 slow_old · slow_new 는 그대로
 GEN_NEW_MIN = 0x6484                       # 사이는 느린 칩을 본 적이 없어 두 띠를 반반 섞는다. 근거: 로그 52 §21 · docs/results/data/inverse_v4_4_probe_2026-11.md
 FV_UID_PREFIX = "D1"                       # FV 의 UID 앞바이트 (JV 는 DF). v4.x 는 FV 전용 — [D52-23]
 JV_UID_PREFIX = "DF"
 FAMILY_WIDTH_PS = 39_112                   # v5 계열 문턱 — 25MHz 폭(BER 1e-2)이 이보다 넓으면 FV, 아니면 JV. 마킹을 믿을 수 있는 학습 23칩 FV 39,327-39,802 ·
                                            # JV 38,704-38,897 의 가운데 (로그 52 [D52-26] · docs/results/data/family_indicators_2026-12.md §1)
 FAMILY_PROGRAM_MS = 6.262                  # 교차 확인만 — 프로그램(섹터 32-127 중앙값)이 이보다 길면 FV, 아니면 JV (같은 문서, 문턱 6.26225). 어긋나면 폭을 따르고 경고 [D52-27]
-GROUP_NAMES = {"fast": "빠른 무리", "slow": "느린 무리", "slow_old": "느린 구세대", "slow_new": "느린 신세대", "slow_gap": "느린 (세대 경계 사이)",
+GROUP_NAMES = {"fast": "빠른 무리", "slow": "느린 무리", "slow_old": "느린 · 완만 노화형", "slow_new": "느린 · 가파른 노화형", "slow_gap": "느린 (노화형 경계 사이)",
                "jv_fast": "JV 빠른 무리", "jv_slow": "JV 느린 무리"}
 FAMILY_NAMES = {"fv": "W25Q64FV", "jv": "W25Q64JV"}
 # 버전별 교정 칩 — 재현 가능한 판만 (옛 판까지의 표는 docs/spec/s5.lifetime_inverse_model.md). 개수는 목록에서 센다 [D52-22]
@@ -82,9 +83,9 @@ CALIB = {
     "v4.4": ("wear_curves_chip01_2026-09.csv", "wear_curves_chip02_2026-10.csv", "wear_curves_chip04_2026-09.csv",
              "wear_curves_chip06_2026-10.csv", "wear_curves_chip09_2026-10.csv", "wear_curves_chip18_2026-10.csv",    # 빠른
              "wear_curves_chip03_2026-10.csv", "wear_curves_chip07_2026-10.csv", "wear_curves_chip15_2026-10.csv",
-             "wear_curves_chip08_nocal_2026-11.csv",                                                                   # 느린 구세대
+             "wear_curves_chip08_nocal_2026-11.csv",                                                                   # 느린 · 완만 노화형
              "wear_curves_chip12_ali_2026-10.csv", "wear_curves_chip21_nocal_2026-10.csv",
-             "wear_curves_chip25_nocal_2026-11.csv"),                                                                  # 느린 신세대
+             "wear_curves_chip25_nocal_2026-11.csv"),                                                                  # 느린 · 가파른 노화형
 }
 CALIB["v5"] = CALIB["v4.4"] + ("wear_curves_chip10_nocal_2026-10.csv", "wear_curves_chip14_nocal_2026-10.csv",
                                "wear_curves_chip33_nocal_2026-12.csv")                                       # + JV 빠른 (chip33 12/3 - 12/5 마모)
@@ -1433,7 +1434,7 @@ def main(argv=None):
     if MODELS[model].get("family"):                          # v5 — 폭으로 계열, UID · 프로그램은 교차 확인 ([D52-26] · [D52-27])
         fam = classify_family(args.width_ps if args.width_ps is not None else log_width(args.logs), uid, program_ms(program))
     if gen and ref >= split and len(uids) != 1 and (fam is None or fam["family"] == "fv"):
-        raise SystemExit(f"{model} 의 느린 무리는 UID 로 세대 띠를 고른다 — 로그의 UID 가 {len(uids)}개다 (한 칩의 prep 로그만 준다)")
+        raise SystemExit(f"{model} 의 느린 무리는 UID 로 노화형 띠(완만 · 가파른)를 고른다 — 로그의 UID 가 {len(uids)}개다 (한 칩의 prep 로그만 준다)")
     r = invert(ref, worn, curves, fresh, args.scale, split, args.rate_range, runs, args.prep_indep, model, rho, uid=uid,
                family=fam["family"] if fam else None)
     v4 = MODELS[model]["evidence"] == "neff"
@@ -1451,8 +1452,8 @@ def main(argv=None):
         out.insert(0, family_line(fam))
         if fam["mismatch"]:
             out.insert(1, mismatch_line(fam))
-    if "bands" in r:                                         # 세대 경계 사이 — 화면에는 안 띄우고 기록에만 ([D52-21])
-        why_gap = "UID 가 세대 경계 사이" if uid and uid.startswith(FV_UID_PREFIX) else "UID 가 FV(D1) 가 아니라 세대를 못 읽음"
+    if "bands" in r:                                         # 노화형 경계 사이 — 화면에는 안 띄우고 기록에만 ([D52-21])
+        why_gap = "UID 가 노화형 경계 사이" if uid and uid.startswith(FV_UID_PREFIX) else "UID 가 FV(D1) 가 아니라 노화형을 못 읽음"
         out.append(f"띠      {why_gap} — " + " · ".join(f"{GROUP_NAMES[g]} R {v:.2f}" for g, v in r["bands"].items()) + " 사후 반반")
     print("\n".join(screen(uids, erase, runs, ref, worn, r, r["rate_range"], split, fam)))
     if args.out:                                             # 기록은 화면이 아니라 위의 줄들 — 블라인드 기록의 형식을 바꾸지 않는다
