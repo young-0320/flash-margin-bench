@@ -86,7 +86,8 @@ CALIB = {
              "wear_curves_chip12_ali_2026-10.csv", "wear_curves_chip21_nocal_2026-10.csv",
              "wear_curves_chip25_nocal_2026-11.csv"),                                                                  # 느린 신세대
 }
-CALIB["v5"] = CALIB["v4.4"] + ("wear_curves_chip10_nocal_2026-10.csv", "wear_curves_chip14_nocal_2026-10.csv")   # + JV 빠른 (chip33 은 마모 뒤)
+CALIB["v5"] = CALIB["v4.4"] + ("wear_curves_chip10_nocal_2026-10.csv", "wear_curves_chip14_nocal_2026-10.csv",
+                               "wear_curves_chip33_nocal_2026-12.csv")                                       # + JV 빠른 (chip33 12/3 - 12/5 마모)
 RHO = {"sector": 0.00, "prep": 0.78, "chip": 0.21}   # v4.3 재측정 (2026-10-21 6장 판 `--rho --prep-k 5`, 4,450표 — 빠른 0.24 · 느린 0.01). v4 등록값은 0.29 · v4 상관 — 같은 prep 안 섹터 간(ρ_s) · 같은 섹터 prep 간(ρ_p) · 칩 효과(ρ_chip — 이 칩이
                                            # 교정 혼합에서 7섹터 공통으로 벗어나는 몫, 섹터·prep 을 늘려도 안 준다). `--rho` 로 잰 값을 여기 등록한다.
                                            # 등록 2026-10-09 (한영웅): `--rho --prep-k 5` · 교정 8칩 A 행 · seed 0 — ρ_s 0.00 (전체 중앙값) · ρ_p 0.78 (전체 중앙값) ·
@@ -779,6 +780,7 @@ A_SESSIONS = {
     "chip30": (("1796300717",), ()),
     "chip10": (("1791175305",), ()),
     "chip14": (("1791089978", "1791201358", "1791204058"), ()),
+    "chip33": (("1796385775",), ()),                                  # v5 JV 빠른 교정 (2026-12-05)
 }
 LONG_GAP = 1000                            # Δx 창 안에 이만큼 이어진 결측(모든 섹터 행 없음)이 있으면 그 점은 판정에서 뺀다
 SLOPE_MIN_FILL = 0.5                       # 교정 쪽 기울기 창에 행이 이 비율 아래면 그 지점의 구성원은 없는 것으로 친다

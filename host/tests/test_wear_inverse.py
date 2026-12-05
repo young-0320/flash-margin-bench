@@ -472,14 +472,14 @@ def test_v5_classify_family_follows_width_and_flags_disagreement():
 
 def test_v5_calibration_adds_jv_fast_band_and_keeps_fv_bands():
     paths = wi.calib_paths("v5")
-    assert [Path(p).name for p in paths[:13]] == [Path(p).name for p in wi.calib_paths("v4.4")] and len(paths) == 15
+    assert [Path(p).name for p in paths[:13]] == [Path(p).name for p in wi.calib_paths("v4.4")] and len(paths) == 16
     curves, fresh = wi.load_curves(paths), wi.load_fresh()
     by = {}
     for c in curves:
         by.setdefault(wi.chip_group(c, fresh, 40_000, "v5"), []).append(c)
     assert {k: sorted(v) for k, v in by.items()} == {
         "fast": ["chip01", "chip02", "chip04", "chip06", "chip09", "chip18"],
-        "slow_old": ["chip03", "chip07", "chip08", "chip15"], "slow_new": ["chip12", "chip21", "chip25"], "jv_fast": ["chip10", "chip14"]}
+        "slow_old": ["chip03", "chip07", "chip08", "chip15"], "slow_new": ["chip12", "chip21", "chip25"], "jv_fast": ["chip10", "chip14", "chip33"]}
     assert all(q is not None for c in curves for secs in curves[c].values() for q in [cell.q for cell in secs.values()])
 
 
@@ -501,7 +501,7 @@ def test_v5_routes_jv_fast_and_refuses_jv_slow():
     fresh, curves = wi.load_fresh(), wi.load_curves(wi.calib_paths("v5"))
     worn = [curves["chip14"][30_001][s].p50 * 35_000 // fresh["chip14"] for s in range(7)]
     r = wi.invert(35_000, worn, curves, fresh, "ratio", 40_000, None, preps=5, model="v5", uid="DF6858705F745F33", family="jv")
-    assert r["group"] == "jv_fast" and sorted(r["chips"]) == ["chip10", "chip14"]
+    assert r["group"] == "jv_fast" and sorted(r["chips"]) == ["chip10", "chip14", "chip33"]
     with pytest.raises(SystemExit, match="JV 느린 무리"):
         wi.invert(52_000, worn, curves, fresh, "ratio", 40_000, None, model="v5", uid="DF603D0357252F26", family="jv")
     with pytest.raises(SystemExit, match="계열"):
