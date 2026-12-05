@@ -118,16 +118,10 @@ def run(*args, out=None):
 
 
 def inverse_skip_reason(log):
-    """현행 역산 모델이 답하지 않는 계열의 칩이면 그 사유 한 줄, 아니면 None.
-    v4.4 는 FV 전용이라 JV 의 newchip 로그에 거절(종료 1)로 답한다 — 승격을 멈추지 않고 inverse.txt 에 사유를 남긴다 (로그 52 §23)."""
-    if not wi.MODELS[wi.MODEL_VERSION].get("fv_only"):
-        return None
-    uids = wi.PREP_UID.findall(Path(log).read_text(encoding="utf-8", errors="replace"))
-    other = sorted({u for u in uids if not u.startswith(wi.FV_UID_PREFIX)})
-    if not other:
-        return None
-    return (f"역산 생략 — {wi.MODEL_VERSION} 은 W25Q64FV 전용이다 (UID {' · '.join(other)}). "
-            "JV 등은 v5 (로그 52 [D52-23] · §23)\n")
+    """현행 역산 모델이 이 newchip 로그에 답하지 않으면 그 사유 한 줄, 답하면 None — 사유는 wear_inverse.refusal_reason 한 곳에서 정한다
+    (v4.4 FV 전용 · v5 의 폭 없음 · JV 느린 무리). 승격을 멈추지 않고 inverse.txt 에 사유를 남긴다 (로그 52 §23 · §24)."""
+    why = wi.refusal_reason([log])
+    return f"역산 생략 — {why}\n" if why else None
 
 
 def cycle_weighted_mean(intervals_csv):
