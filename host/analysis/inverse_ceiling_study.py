@@ -92,7 +92,7 @@ def run(reps, seed=0):
     runs = {}
     for support, prior in {(v[2], v[3]) for v in VARIANTS}:
         rows, _ = wi.loco_study(curves, fresh, "ratio", 40_000, None, "rows", 5, seed, reps, 0, arows,
-                                support=support, prior=prior, keep_post=True)
+                                model="v4.3", support=support, prior=prior, keep_post=True)
         runs[(support, prior)] = rows
     return runs
 

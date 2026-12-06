@@ -98,10 +98,16 @@ def test_put_keeps_line_endings_of_same_content(tmp_path):
     assert pe_end.put(src, dst) is True and dst.read_bytes() == b"a,b\r\n1,2\r\n"
 
 
-def test_inverse_skip_reason_only_for_non_fv(tmp_path):
-    # v4.4 는 FV 전용 — JV newchip 로그면 역산 대신 사유를 남기고 승격은 계속 (로그 52 §23)
-    jv, fv = tmp_path / "jv.log", tmp_path / "fv.log"
-    jv.write_text("[13:42:03] #PREP UID DF6858705F745F33\n#PREP ERASE 0 35000\n", encoding="utf-8")
-    fv.write_text("[13:42:03] #PREP UID D1628C6597471430\n#PREP ERASE 0 53000\n", encoding="utf-8")
-    assert "DF6858705F745F33" in pe_end.inverse_skip_reason(jv)
-    assert pe_end.inverse_skip_reason(fv) is None
+def test_inverse_skip_reason_follows_v5_refusals(tmp_path):
+    # 기본 v5(2026-12-06 등록) — 폭 없는 로그 · JV 느린 무리면 역산 대신 사유를 남기고 승격은 계속, FV · JV 빠른은 역산한다 (로그 52 §24 · §26)
+    def log(name, uid, ref_us, width=None):
+        p = tmp_path / name
+        lines = [f"[13:42:03] #PREP UID {uid}"] + [f"#PREP ERASE {s} {ref_us}" for s in range(128)]
+        if width is not None:
+            lines.append(f"[13:44:00]   분석 OK width@1e-2={width} ps")
+        p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return p
+    assert "폭" in pe_end.inverse_skip_reason(log("nowidth.log", "DF6858705F745F33", 35_000))
+    assert "JV 느린 무리" in pe_end.inverse_skip_reason(log("jvslow.log", "DF603D0357252F26", 52_000, 38_935.2))
+    assert pe_end.inverse_skip_reason(log("jvfast.log", "DF6858705F745F33", 35_000, 38_759.1)) is None
+    assert pe_end.inverse_skip_reason(log("fv.log", "D1628C6597471430", 53_000, 39_697.0)) is None

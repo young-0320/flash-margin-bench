@@ -334,21 +334,24 @@ def test_rate_from_speeds_is_derived_not_chosen():
     assert wi.rate_from_speeds({"fast": {"a": 0.0}, "slow": {}}, "fast") == (1.0, 0.0, 1)
 
 
+V4X = "v4.4"   # 아래 v4 계열 시험은 계열 판별(폭) 없는 합성 칩으로 v4 의 계산을 본다 — 기본이 v5 가 된 뒤(2026-12-06)에도 v4.x 경로로
+
+
 def test_v4_invert_brackets_truth_with_measured_knobs(tmp_path):
     """v4 끝에서 끝 — 분위수 셀 · n_eff · 정렬 · 유도 R. 정답을 품고, 손잡이 값이 결과에 찍힌다. ρ 미등록이면 돌지 않는다."""
     import pytest
     curves = wi.load_curves(synth_curves(tmp_path))
     worn = [int((30_000 + 0.6 * 45_500) * (1 + 0.004 * s)) for s in range(7)]
     with pytest.raises(SystemExit, match="ρ"):
-        wi.invert(31_000, worn, curves, FRESH, "ms", 40_000, None, rho={"sector": None, "prep": None, "chip": None})
+        wi.invert(31_000, worn, curves, FRESH, "ms", 40_000, None, model=V4X, rho={"sector": None, "prep": None, "chip": None})
     with pytest.raises(SystemExit, match="ρ"):
-        wi.invert(31_000, worn, curves, FRESH, "ms", 40_000, None, rho={"sector": 0.5, "prep": 0.3, "chip": None})
-    r = wi.invert(31_000, worn, curves, FRESH, "ms", 40_000, None, rho=RHO4)
+        wi.invert(31_000, worn, curves, FRESH, "ms", 40_000, None, model=V4X, rho={"sector": 0.5, "prep": 0.3, "chip": None})
+    r = wi.invert(31_000, worn, curves, FRESH, "ms", 40_000, None, model=V4X, rho=RHO4)
     assert r["group"] == "fast" and any(a <= 45_500 <= z for a, z in r["hpd95"])
     assert abs(r["evidence"] - wi.n_eff(7, 1, 0.5, 0.3, 0.2)) < 1e-12
     assert set(r["speeds"]) == {"fastA", "fastB"} and abs(sum(r["speeds"].values())) < 1e-9
     assert r["rate_range"] > 1 and r["sigma_r"] > 0            # 유도된 R
-    r2 = wi.invert(31_000, worn * 3, curves, FRESH, "ms", 40_000, 2.0, preps=3, rho=RHO4)
+    r2 = wi.invert(31_000, worn * 3, curves, FRESH, "ms", 40_000, 2.0, preps=3, model=V4X, rho=RHO4)
     assert r2["rate_range"] == 2.0 and abs(r2["evidence"] - wi.n_eff(7, 3, 0.5, 0.3, 0.2)) < 1e-12
     assert any(a <= 45_500 <= z for a, z in r2["hpd95"])
 
@@ -357,15 +360,15 @@ def test_v4_loco_rows_use_whole_a_rows_and_report_the_band(tmp_path, capsys):
     """v4 ⑤ — rows 관측은 같은 사이클의 7섹터를 그대로 (prep 수 × 7), 빠진 칩 없이 정렬을 다시 낸다. 합격 띠는 점 수에서 미리."""
     import random
     curves = wi.load_curves(synth_curves(tmp_path))
-    rows = wi.loco(curves, FRESH, "ratio", 40_000, cycles=(10_000, 50_000), rate_range=None, rho=RHO4)
+    rows = wi.loco(curves, FRESH, "ratio", 40_000, cycles=(10_000, 50_000), rate_range=None, model=V4X, rho=RHO4)
     assert len(rows) == 8 and all(r[6] for r in rows if r[5])
     a = _linear_arows()
     o = a.sample_rows(3001, 2, random.Random("0:x"))
     assert len(o) == 14 and all(o[s] - o[0] == 100 * s for s in range(7))   # 한 사이클의 7섹터가 통째로
     arows = {c: _linear_arows() for c in FRESH}
-    st, skipped = wi.loco_study(curves, FRESH, "ratio", 40_000, None, "rows", 2, reps=2, cycles=(10_000,), arows=arows, rho=RHO4)
+    st, skipped = wi.loco_study(curves, FRESH, "ratio", 40_000, None, "rows", 2, reps=2, cycles=(10_000,), arows=arows, model=V4X, rho=RHO4)
     assert not skipped and len(st) == 8 and all(r["rep"] in (0, 1) for r in st)
-    st2, skipped2 = wi.loco_study(curves, FRESH, "ratio", 40_000, None, "rows", 2, reps=1, cycles=(10_000,), arows={}, rho=RHO4)
+    st2, skipped2 = wi.loco_study(curves, FRESH, "ratio", 40_000, None, "rows", 2, reps=1, cycles=(10_000,), arows={}, model=V4X, rho=RHO4)
     assert not st2 and len(skipped2) == 4                       # A 행 없는 칩은 이유와 함께 뺀다
     assert wi.coverage_band(58, 0.68) == (33, 46) and wi.coverage_band(58, 0.95) == (52, 58)
     assert wi.band_verdict(39, 58, 0.68).endswith("합격") and wi.band_verdict(50, 58, 0.68).endswith("과소신")
@@ -376,15 +379,15 @@ def test_v4_loco_rows_use_whole_a_rows_and_report_the_band(tmp_path, capsys):
 
 def test_v4_synthetic_draws_from_quantiles_with_correlation(tmp_path):
     curves = wi.load_curves(synth_curves(tmp_path))
-    cov = wi.synthetic(curves, FRESH, "ratio", 40_000, None, 3, 12, seed=1, loo=True, rho=RHO4)
+    cov = wi.synthetic(curves, FRESH, "ratio", 40_000, None, 3, 12, seed=1, loo=True, model=V4X, rho=RHO4)
     assert set(cov) == set(wi.SYN_LEVELS) and all(0 <= v <= 1 for v in cov.values())
     q = tuple(range(0, 2100, 100))
     assert wi._quantile_draw(q, 0.0) == 0 and wi._quantile_draw(q, 1.0) == 2000 and wi._quantile_draw(q, 0.525) == 1050
 
 
 def test_v4_is_the_default_and_v3_is_reachable():
-    # 2026-12-04 v4.4 등록(로그 52 [D52-25]) — 기본은 v4.4, v4.3 · v4 · v3.2 는 그대로 고를 수 있다
-    assert wi.MODEL_VERSION == "v4.4" and set(wi.MODELS) == {"v3.2", "v4", "v4.3", "v4.4", "v5"}
+    # 2026-12-06 v5 등록(로그 52 [D52-31]) — 기본은 v5, v4.4 · v4.3 · v4 · v3.2 는 그대로 고를 수 있다
+    assert wi.MODEL_VERSION == "v5" and set(wi.MODELS) == {"v3.2", "v4", "v4.3", "v4.4", "v5"}
     assert wi.MODELS["v4.3"] == {**wi.MODELS["v4"], "point": "mean"}
     assert wi.MODELS["v4.4"] == {**wi.MODELS["v4.3"], "gen_split": True, "fv_only": True}   # v4.4 는 느린 띠 · FV 전용만 다르다 (로그 52 §22)
     assert wi.MODELS["v5"] == {**wi.MODELS["v4.3"], "gen_split": True, "family": True}      # v5 는 FV 전용 대신 계열 판별 (로그 52 §24)

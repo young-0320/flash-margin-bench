@@ -5,7 +5,7 @@
 # 방법 (결과 전 고정):
 #   · 무리마다 따로. 교정 칩(접미사 없는 곡선 · 신품 40ms 경계)에서 k 칩을 고르는 **모든 조합**마다, 고른 k 칩으로만 교정하고
 #     같은 무리의 **나머지 칩 전부**를 LOCO 와 같은 12개 정답 지점(1k · 3k · 10k-100k)에서 맞힌다
-#   · 관측 = 등록 LOCO 와 같은 rows P5(그 1k 구간 A 행에서 사이클 5개) × reps 회. 모델 = 기본(MODEL_VERSION, v4.3) 그대로 —
+#   · 관측 = 등록 LOCO 와 같은 rows P5(그 1k 구간 A 행에서 사이클 5개) × reps 회. 모델 = v4.3 고정(측정 당시 기본값 — 기본이 v4.4 · v5 로 바뀐 뒤에도 같은 결과가 나오게) —
 #     R 은 고른 k 칩의 속도 흩어짐에서 유도되므로 k = 1 이면 R = 1. ρ 는 등록값 고정(9칩 전체로 잰 값 — 약한 누설, 문서에 적음)
 #   · 지표: 68 · 95% HPD 적중률 · 배율 오차 |ln(추정/정답)| 평균(추정 = 모델의 대표값) · 68% 폭 중앙값. 조합마다 내고, k 의 값은 조합
 #     평균 · 오차 막대는 조합 간 표준오차
@@ -46,7 +46,7 @@ def run(reps, seed=0):
                         rng = random.Random(f"{seed}:{test}:{cyc}")
                         for _ in range(reps):
                             worn = arows[test].sample_rows(b, 5, rng)
-                            r = wi.invert(fresh[test], worn, sub, fresh, "ratio", SPLIT, None, preps=5)
+                            r = wi.invert(fresh[test], worn, sub, fresh, "ratio", SPLIT, None, preps=5, model="v4.3")
                             est = r.get("point", r["median"])[0] + 499.5
                             hits68.append(any(a <= cyc <= z for a, z in r["hpd68"]))
                             hits95.append(any(a <= cyc <= z for a, z in r["hpd95"]))
