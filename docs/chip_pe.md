@@ -879,3 +879,30 @@ Updated: 2026-09-20
 | 2026-12-05 | chip33 | DF6858705F745F33 | 0~6 | +1 | run_wear checkpoint (session 1796385775) | 체크포인트 90000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
 | 2026-12-05 | chip33 | DF6858705F745F33 | 0~6 | +10000 | run_wear accept (session 1796385775) | cycle 90000→100000 |
 | 2026-12-05 | chip33 | DF6858705F745F33 | 0~6 | +1 | run_wear checkpoint (session 1796385775) | 체크포인트 100000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~127 | +1 | flash_prep (batch 20261205T085725Z) |  |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +100 | run_wear accept (session 1796461513) | cycle 0→100 |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +1 | run_wear checkpoint (session 1796461513) | 체크포인트 100 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +900 | run_wear accept (session 1796461513) | cycle 100→1000 |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +1 | run_wear checkpoint (session 1796461513) | 체크포인트 1000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +2000 | run_wear accept (session 1796461513) | cycle 1000→3000 |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +1 | run_wear checkpoint (session 1796461513) | 체크포인트 3000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +7000 | run_wear accept (session 1796461513) | cycle 3000→10000 |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +1 | run_wear checkpoint (session 1796461513) | 체크포인트 10000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +10000 | run_wear accept (session 1796461513) | cycle 10000→20000 |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +1 | run_wear checkpoint (session 1796461513) | 체크포인트 20000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +10000 | run_wear accept (session 1796461513) | cycle 20000→30000 |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +1 | run_wear checkpoint (session 1796461513) | 체크포인트 30000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +10000 | run_wear accept (session 1796461513) | cycle 30000→40000 |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +1 | run_wear checkpoint (session 1796461513) | 체크포인트 40000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-06 | chip34 | DF6738825B416137 | 0~6 | +10000 | run_wear accept (session 1796461513) | cycle 40000→50000 · 터미널이 닫혀 호스트가 START 직후 종료(00:51 KST), 엔진이 혼자 구간을 끝냄 — 자동 기록 누락, resume 채택값 50000(tally 2벌 일치 · 잔류 0, session 1796492933)으로 정정. A 행 40001-42953 유실, 42954-50000 은 수동 수신(raw_after_host_exit.txt) |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +1 | run_wear checkpoint (session 1796492953) | 체크포인트 50000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +10000 | run_wear accept (session 1796492953) | cycle 50000→60000 |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +1 | run_wear checkpoint (session 1796492953) | 체크포인트 60000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +10000 | run_wear accept (session 1796492953) | cycle 60000→70000 |
+| 2026-12-05 | chip34 | DF6738825B416137 | 0~6 | +1 | run_wear checkpoint (session 1796492953) | 체크포인트 70000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-06 | chip34 | DF6738825B416137 | 0~6 | +10000 | run_wear accept (session 1796492953) | cycle 70000→80000 |
+| 2026-12-06 | chip34 | DF6738825B416137 | 0~6 | +1 | run_wear checkpoint (session 1796492953) | 체크포인트 80000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-06 | chip34 | DF6738825B416137 | 0~6 | +10000 | run_wear accept (session 1796492953) | cycle 80000→90000 |
+| 2026-12-06 | chip34 | DF6738825B416137 | 0~6 | +1 | run_wear checkpoint (session 1796492953) | 체크포인트 90000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-06 | chip34 | DF6738825B416137 | 0~6 | +10000 | run_wear accept (session 1796492953) | cycle 90000→100000 |
+| 2026-12-06 | chip34 | DF6738825B416137 | 0~6 | +1 | run_wear checkpoint (session 1796492953) | 체크포인트 100000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
