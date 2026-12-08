@@ -32,6 +32,8 @@
 | `sweep_chip08_<UID>_20261105*`·`2026112[45]*` | 11/5 chip08 0 → 30k (체크포인트 6점 + 30k 블라인드 개봉 newchip) · 11/24-25 30k → 100k (체크포인트 7점 + 100k 뒤 newchip). 보드 A, 교정 밖 `_nocal` | 집계는 `docs/results/data/wear/wear_endurance_chip08_2026-11.md`. 원본은 `data/` 에 바로 (11/27 승격) |
 | `sweep_chip25_<UID>_2026112[5-7]*` | 11/26-27 chip25 0 → 100k (보드 A — 체크포인트 13점 + 100k 뒤 newchip). 40,259 에서 6핀 소켓 접촉 불량으로 정지 · 직접 체결 뒤 재개. 교정 밖 `_nocal` | 집계는 `docs/results/data/wear/wear_endurance_chip25_2026-11.md`. 원본은 `data/` 에 바로 (11/27 승격) |
 | `sweep_chip33_<UID>_20261204-20261205*` · `wear/1796385775` | 12/4-12/5 chip33 0 → 100k (보드 A · 새 6핀 소켓 — 체크포인트 13점, 마모 전 · 뒤 newchip 없음). JV 빠른 · v5 교정 |
+| `sweep_chip32_<UID>_20261206-20261207*` · `wear/1796533818` | 12/6-12/7 chip32 0 → 100k (보드 A · 체크포인트 13점, 마모 전 newchip 1회). JV 느린 · 교정 밖 |
+| `sweep_chip39_<UID>_20261207-20261208*` · `wear/1796615830` · `wear/1796616459` | 12/7-12/8 chip39 0 → 100k (보드 A · 체크포인트 13점). 첫 세션 체크포인트 100 스윕 무효(`_invalid`, 행 0개) · 둘째 세션이 이어 감. JV 느린 · 교정 밖 |
 | `sweep_chip01_<UID>_2026092[2-6]*`             | 9/22-26 P/E 파일럿 (체크포인트 12점 + x=0 newchip 2런 + 300k 의 45·75MHz) | 집계는 `docs/results/data/wear/wear_pilot_chip01_2026-09.md`. `build/data/` 에서 복사 |
 | `sweep_chip04_<UID>_2026092[67]*`             | 9/26-27 종단 chip04 (보드 B · 박지민 — 체크포인트 13점 + 복구 점 + 마모 전·100k 의 45·75MHz + newchip) | 집계는 `docs/results/data/wear/wear_endurance_chip04_2026-09.md`. 박지민이 보낸 묶음에서 복사 (9/29 · 9/30) |
 | `sweep_chip01_<UID>_20260916T1{10148,13611}Z` | 9/16 chip01 스윕 2런 (박지민 리그 · 115200) | 박지민이 9/30 보낸 묶음. 집계하지 않았다 |
