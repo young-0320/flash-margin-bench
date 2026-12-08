@@ -36,7 +36,10 @@ BANDS = (("fast", "빠른 FV", BLUE), ("slow_old", "느린 FV · 완만 노화�
          ("slow_new", "느린 FV · 가파른 노화형", AQUA), ("jv_fast", "빠른 JV", YELLOW))
 VERDICT = {"fv": (ORANGE, "s", "FV"), "jv": (BLUE, "o", "JV"), "third": (AQUA, "D", "미상")}   # 그림 B 색 · 모양 = 명령 판별
 LABEL_OFF = {"chip31": (-46, -16), "chip30": (-62, 30), "chip36": (-6, 22), "chip38": (6, 20), "chip37": (10, -18)}   # 그림 B 라벨 자리 (점 대비 pt)
-REPRO_3SIGMA = 42                                            # 폭 측정 재현성 3σ (ps) — project_context §3.3
+REPRO_3SIGMA = 42
+A_SIZE = (8.5, 4.82)                                         # 포스터 실험 결과 ① 칸(15.03 × 8.54 in)을 1.77배로 채운다 — 그림 B · C 와 같은 배율
+C_SIZE = (8.38, 3.07)                                        # 이론 ③ 그림 2 칸(14.83 × 5.44 in)
+C_SWEEP = "sweep_chip32_DF603D0357252F26_20261206T050254Z.csv"   # 그림 C — chip32 12/6 신품 newchip 25MHz 스윕 (실측)                                            # 폭 측정 재현성 3σ (ps) — project_context §3.3
 
 
 def style(ax):
@@ -50,8 +53,8 @@ def style(ax):
 
 
 def save(fig, out, name):
-    """PNG(300 dpi) · SVG(텍스트 유지) 둘 다."""
-    fig.savefig(out / f"{name}.png", dpi=300)
+    """PNG(600 dpi — A0 포스터 칸에 1.77배로 놓여도 300 dpi 이상) · SVG(텍스트 유지) 둘 다."""
+    fig.savefig(out / f"{name}.png", dpi=600)
     fig.savefig(out / f"{name}.svg")
 
 
@@ -70,7 +73,7 @@ def endurance(chip):
 def fig_a(out):
     fresh, curves = wi.load_fresh(), wi.load_curves(wi.calib_paths("v5"))
     group = {c: wi.chip_group(c, fresh, 40_000, "v5") for c in curves}
-    fig, (top, bot) = plt.subplots(2, 1, figsize=(8, 7.2), sharex=True, gridspec_kw={"height_ratios": [3, 2], "hspace": 0.12})
+    fig, (top, bot) = plt.subplots(2, 1, figsize=A_SIZE, sharex=True, gridspec_kw={"height_ratios": [3, 2], "hspace": 0.3})
     for key, name, color in BANDS:
         members = sorted(k for k in curves if group[k] == key)
         top.plot([], [], color=color, lw=2.4, label=f"{name} ({len(members)}개)")      # 범례 견본 — 선 굵기만 키운다
@@ -92,12 +95,12 @@ def fig_a(out):
     bot.axhline(0, color=MUTED, lw=1)
     bot.text(1, REPRO_3SIGMA + 2, f"측정 재현성 ±{REPRO_3SIGMA} ps (3σ)", color=INK2, fontsize=9.5, va="bottom")
     bot.set_ylim(-100, 100)
-    bot.set_ylabel("유효 윈도우 폭 변화 (ps)", color=INK2, fontsize=11)
+    bot.set_ylabel("폭 변화 (ps)", color=INK2, fontsize=11)
     bot.set_xlabel("누적 P/E 사이클 (천 회)", color=INK2, fontsize=11)
     bot.set_title("마모 횟수에 따른 유효 윈도우 폭 변화", color=INK, fontsize=13, loc="left", fontweight="bold")
     bot.set_xlim(0, 100)
     top.legend(loc="upper left", frameon=False, fontsize=9.5, labelcolor=INK, handlelength=1.6, labelspacing=0.4)
-    fig.subplots_adjust(left=0.1, right=0.97, top=0.95, bottom=0.09)
+    fig.subplots_adjust(left=0.085, right=0.985, top=0.94, bottom=0.11)
     save(fig, out, "poster_two_indicators_2026-12")
     plt.close(fig)
 
@@ -157,6 +160,55 @@ def fig_b(out):
     return kind, width, mk
 
 
+def fig_c(out):
+    """그림 C(포스터 그림 2) — 실측 BER 욕조곡선, 끊긴 축: 가운데 바닥(BER 0)은 잘라 내고 양쪽 벽을 ±250ps 로 키운다.
+    chip32 신품 25MHz 스윕. 위상 원점은 임의라 bathtub_analysis 와 같이 저 BER 구간을 가운데로 돌리고, 가장자리(BER 1e-2)도 그 함수 그대로."""
+    import numpy as np
+    from matplotlib.patches import ConnectionPatch
+    import bathtub_analysis as ba
+    path = REPO / "data" / C_SWEEP
+    phis, n, b, errs, rwe, sq, meta = ba.load_sweep(path)
+    roll, rolled = ba.circular_recenter(errs / (n * b), [errs] + ([sq] if sq is not None else []))
+    errs = rolled[0]
+    if sq is not None:
+        sq = rolled[1]
+    res, ber, center, fits = ba.analyze(phis, n, b, errs, sq)
+    left, right = res["_edges_adopted"]
+    floor = 1 / (n * b) / 2                                    # 0 인 점은 측정 하한 아래 — 로그 축 바닥에 그린다
+    span = 250
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=C_SIZE, sharey=True, gridspec_kw={"wspace": 0.12})
+    for ax, mid in ((a1, left), (a2, right)):
+        m = (phis > mid - span - 20) & (phis < mid + span + 20)
+        ax.plot(phis[m], np.maximum(ber[m], floor), color=INK, lw=1.6, marker="o", ms=2.6)
+        ax.axhline(1e-2, color=MUTED, lw=1, ls=(0, (4, 3)))
+        ax.set_xlim(mid - span, mid + span)
+        style(ax)
+        ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+        ax.xaxis.set_major_locator(matplotlib.ticker.MultipleLocator(200))
+    a2.spines["left"].set_visible(False)
+    a2.tick_params(axis="y", length=0)
+    a1.set_yscale("log")
+    a1.set_ylim(floor / 1.6, 0.8)
+    a1.set_yticks([floor, 1e-4, 1e-2, 0.5], ["0", r"$10^{-4}$", r"$10^{-2}$", "0.5"])
+    a1.minorticks_off()
+    a2.minorticks_off()
+    for ax, x in ((a1, 1), (a2, 0)):                          # 끊긴 축 표시
+        ax.text(x, -0.02, "//", transform=ax.transAxes, ha="center", va="top", color=INK2, fontsize=11)
+    a1.text(left - span + 15, 1.4e-2, r"기준선 BER $10^{-2}$", color=INK2, fontsize=9, va="bottom")
+    a1.text(left + 60, 3e-4, "왼쪽 벽", color=INK2, fontsize=9.5)
+    a2.text(right - 60, 3e-4, "오른쪽 벽", color=INK2, fontsize=9.5, ha="right")
+    fig.add_artist(ConnectionPatch((left, 1e-2), (right, 1e-2), "data", "data", axesA=a1, axesB=a2,
+                                   arrowstyle="<->", color=BLUE, lw=1.6, mutation_scale=14))
+    fig.text(0.535, 0.62, f"유효 윈도우 폭 {right - left:,.0f} ps", ha="center", color=INK, fontsize=10.5,
+             bbox=dict(facecolor="white", edgecolor="none", pad=2))
+    a1.set_ylabel("비트 오류율 (BER)", color=INK2, fontsize=10)
+    fig.supxlabel("읽기 샘플링 시점 (ps · 25 MHz 한 비트 = 40,000 ps)", color=INK2, fontsize=10, y=0.02)
+    fig.subplots_adjust(left=0.1, right=0.985, top=0.96, bottom=0.2)
+    save(fig, out, "poster_bathtub_chip32_2026-12")
+    plt.close(fig)
+    return right - left
+
+
 def main():
     ap = argparse.ArgumentParser(description="졸업 포스터 그림 A · B")
     ap.add_argument("-o", "--out", default=str(REPO / "build" / "poster"))
@@ -164,6 +216,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     fig_a(out)
     kind, width, mk = fig_b(out)
+    print(f"그림 C 유효 윈도우 폭 {fig_c(out):,.1f} ps")
     for c in sorted(kind, key=lambda k: width[k]):
         print(f"{c} {mk.get(c, ('?', '?'))[0]:<12} {kind[c]:<5} {width[c]:,.1f}")
     print(f"→ {out}")
