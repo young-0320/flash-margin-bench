@@ -166,7 +166,7 @@
 - **4 (Flashmark)**: NOR 위조 판별. chip12(품번 지워짐)를 말할 때 「위조 칩 판별 연구가 있다」 의 인용
 - **6 · 7 · 8**: 한 문장에 묶어 「마모에 따른 지연시간 변화는 특성평가 연구에서 알려져 있다」 — 신호 자체가 우리 발견이 아님을 밝히는 용도
 
-## 9. Chakraborty · Das · Suri 2022 — NOR 소거 지연으로 사용 흔적 · 제조사 (2026-12-06 추가, 초록 · ar5iv 본문)
+## 9. Chakraborty · Das · Suri 2022 — NOR 소거 지연으로 사용 흔적 · 제조사 (2026-12-06 추가 · 2026-12-19 원문 `chakraborty2022_nvm_counterfeit_nano.pdf` 확보, 본문 읽음)
 
 S. Chakraborty, T. Das, M. Suri, *Exploiting Nanoelectronic Properties of Memory Chips for Prevention of IC Counterfeiting*, IEEE NANO 2022 (arXiv:2209.09197, IIT Delhi).
 포스터 도입부를 쓰다 「NOR 선행 연구가 정말 없나」 를 다시 찾다가 나왔다 — **같은 신호(SPI NOR 4KB 섹터 소거 지연, WIP 폴링)를 쓴 NOR 선행 연구다.**
@@ -182,6 +182,8 @@ S. Chakraborty, T. Das, M. Suri, *Exploiting Nanoelectronic Properties of Memory
 
 - [ ] **전방 인용 추적** — Google Scholar 에서 1번 · 2번을 인용한 문서를 훑어, 2018년 이후 **NOR 소거 시간으로 사용량을 정량 추정한 연구**가 있는지
   확인한다. 확인 전에는 「NOR 최초」 「정량 추정 최초」 를 쓰지 않는다. 「정량 추정 최초」 는 확인과 무관하게 쓰지 않는다 — 3번(FFD, NAND)이 먼저 했다(§3)
+  > **2026-12-19 — 웹 검색 3회(전방 인용 추적은 아님).** 등록 없이 소거 시간으로 사용량을 정량 추정한 NOR 연구는 찾지 못했다. 찾은 것은 §9(Chakraborty 2022,
+  > 사용량 추정은 향후 과제로 남김)와 이미 있는 1 · 3번뿐이다. 결과보고서 문장은 「정량 추정은 등록 전제(FFD, NAND)로만 있었고, NOR 에서는 남아 있었다」 로 쓴다
 - [ ] 2 · 4 원문 확보 (학교 도서관 · ResearchGate) — 3번은 2026-10-06 확보
 - [x] 3번 서지 확정 — FFD, DAC 2017 (2026-10-06)
 - [ ] 발표 대본 1장 문구를 위 「발표 · 원고 문장」 으로 바꾼다
