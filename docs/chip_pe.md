@@ -990,3 +990,11 @@ Updated: 2026-09-20
 | 2026-12-09 | chip35 | DF6994870F4F412F | 700~706 | +1 | flash_prep (batch 20261209T133047Z) | 원격 기준 섹터 소거 시간 측정 — 범위 prep ELF `vitis_prep_700_7` 를 run_prep 으로 직접 호출 (마모 뒤 기준값 확인) |
 | 2026-12-09 | chip35 | DF6994870F4F412F | 1200~1206 | +1 | flash_prep (batch 20261209T133057Z) | 원격 기준 섹터 소거 시간 측정 — 범위 prep ELF `vitis_prep_1200_7` 를 run_prep 으로 직접 호출 (마모 뒤 기준값 확인) |
 | 2026-12-09 | chip35 | DF6994870F4F412F | 2041~2047 | +1 | flash_prep (batch 20261209T133107Z) | 원격 기준 섹터 소거 시간 측정 — 범위 prep ELF `vitis_prep_2041_7` 를 run_prep 으로 직접 호출 (마모 뒤 기준값 확인) |
+| 2026-12-22 | chip40 | D166A421DF3F2D38 | 0~127 | +1 | flash_prep (batch 20261222T152514Z) |  |
+| 2026-12-22 | chip41 | DF6014B6CF684222 | 0~127 | +1 | flash_prep (batch 20261222T152818Z) |  |
+| 2026-12-22 | chip42 | DF68A487C34A3B23 | 0~127 | +1 | flash_prep (batch 20261222T153200Z) |  |
+| 2026-12-22 | chip43 | D164B4B313692B39 | 0~127 | +1 | flash_prep (batch 20261222T153555Z) |  |
+| 2026-12-22 | chip44 | D1651498875F262B | 0~127 | +1 | flash_prep (batch 20261222T154124Z) |  |
+| 2026-12-22 | chip45 | DF6990F54F2C3722 | 0~127 | +1 | flash_prep (batch 20261222T154616Z) |  |
+| 2026-12-22 | chip46 | DF68D084C3565522 | 0~127 | +1 | flash_prep (batch 20261222T155019Z) |  |
+| 2026-12-22 | chip45 | DF6990F54F2C3722 | 0~127 | +1 | flash_prep (batch 20261222T155557Z) | newchip 2회째(1회째 스윕 접촉 끊김 무효). 사이의 실패 런 `155257Z`(`busy stuck`, 자동 기록 없음)가 섹터 0 을 일부 소거 — 이 런의 blank_pre 가 17,256비트 적음. 섹터 0 은 불완전 소거 1회 더 |
