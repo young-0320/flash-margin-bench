@@ -64,6 +64,29 @@ def test_month_of():
     assert pe_end.month_of("sweep_chip09_D1657C9713633921_20261001T085400Z.csv") == "2026-10"
 
 
+def test_v2_run_picks_latest_worn_std_after_last_checkpoint(tmp_path):
+    d = tmp_path / "bathtub2" / "chipX"
+    d.mkdir(parents=True)
+
+    def put(stamp, mode="std", base=0, hz=25_000_000, tail=""):
+        p = d / f"bathtub2_chipX_U_{stamp}{tail}.csv"
+        p.write_text(f"mode,base_sector,f_sclk_hz\n{mode},{base},{hz}\n", encoding="utf-8")
+        return p
+    after = pe_end.wcc.utc("20261224T002753Z")
+    assert pe_end.v2_run("chipX", tmp_path, after) is None                    # 폴더가 비었거나 없으면 None
+    assert pe_end.v2_run("chipY", tmp_path, after) is None
+    put("20261223T000000Z")                                                   # 마지막 체크포인트 전
+    put("20261224T050000Z", mode="deep")
+    put("20261224T050100Z", base=64)                                          # 안 닳은 창
+    put("20261224T050200Z", hz=75_000_000)
+    put("20261224T050300Z", tail="_invalid")
+    put("20261224T050400Z", tail="_reads")
+    assert pe_end.v2_run("chipX", tmp_path, after) is None
+    put("20261224T010000Z")
+    last = put("20261224T020000Z")
+    assert pe_end.v2_run("chipX", tmp_path, after) == last
+
+
 def staged(tmp_path, files):
     out = tmp_path / "build" / "pe_end" / "chipX"
     out.mkdir(parents=True)

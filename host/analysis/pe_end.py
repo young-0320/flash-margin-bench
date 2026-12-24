@@ -124,6 +124,18 @@ def inverse_skip_reason(log):
     return f"역산 생략 — {why}\n" if why else None
 
 
+def v2_run(chip, data, after):
+    """마지막 체크포인트 뒤에 닳은 창(섹터 0)을 25MHz 표준으로 잰 욕조 v2 CSV 중 가장 최근 것, 없으면 None. 초심부(deep)는 욕조 장 몫이라 고르지 않는다."""
+    found = []
+    for p in (Path(data) / "bathtub2" / chip).glob(f"bathtub2_{chip}_*Z.csv"):      # _reads · _invalid 는 Z.csv 로 안 끝난다
+        with p.open(newline="", encoding="utf-8") as fh:
+            r = next(csv.DictReader(fh), None)
+        t = wcc.utc(p.stem.rsplit("_", 1)[1])
+        if r and t > after and (r["mode"], int(r["base_sector"]), int(r["f_sclk_hz"])) == ("std", 0, 25_000_000):
+            found.append((t, p))
+    return max(found)[1] if found else None
+
+
 def cycle_weighted_mean(intervals_csv):
     for r in csv.DictReader(open(intervals_csv, newline="", encoding="utf-8")):
         if r["label"] == "마모 구간 전체 (사이클 가중)":
@@ -193,12 +205,13 @@ def stage(chip, temp=False, no_calib=False, drops=(), src=None, root=REPO):
             (out / "inverse.txt").write_text(skip, encoding="utf-8")
         else:
             run(ANALYSIS / "wear_inverse.py", log, out=out / "inverse.txt")
-    for r in (cps[0], cps[-1]):                             # 마진 전후 한 쌍 — 첫 · 마지막 체크포인트의 욕조 그림
-        png = root / "build" / "plots" / f"bathtub_{r['sweep_csv'][:-4]}.png"
-        if not png.exists():                                # 보드 B 묶음 등 — 같은 CSV 에서 다시 그린다
-            run(ANALYSIS / "bathtub_analysis.py", data / r["sweep_csv"])
-        shutil.copy2(png, out / png.name)
-        files[png.name] = "plots/bathtub/v1"                # 욕조 v1 = 전 구간 균일 스윕 (plots/bathtub/README.md)
+    v2 = v2_run(chip, data, last_t)                         # 욕조 그림은 v2 측정으로만 승격한다 (워크플로 14 B1) — v1 체크포인트 스윕은 폭 표에만
+    if v2:
+        run(ANALYSIS / "bathtub2_analysis.py", v2, "--outdir", out / "tmp" / "v2")
+        for kind in ("p1", "edges"):
+            name = f"bathtub_v2_{chip}_s0_{v2.stem.rsplit('_', 1)[1]}_{kind}.png"
+            (out / "tmp" / "v2" / f"{v2.stem}_{kind}.png").rename(out / name)
+            files[name] = "plots/bathtub/v2"
     shutil.rmtree(out / "tmp")
 
     calib = not temp and not no_calib
@@ -211,6 +224,9 @@ def stage(chip, temp=False, no_calib=False, drops=(), src=None, root=REPO):
     for name, dest in files.items():
         print(f"  {name}  → docs/results/{dest}/")
     print(f"  inverse.txt (현장 역산 — 승격하지 않음)" if after else "  마모 뒤 newchip 없음 — 현장 역산 생략")
+    if not v2:
+        print("  욕조 v2 측정 없음 — 욕조 그림은 승격하지 않는다. 섹터 0-6 의 PRBS 가 남아 있을 때 재고(P/E 0) 1단계를 다시:\n"
+              f"    uv run python host/run/run_sweep_chip.py --mode bathtub2 --mhz 25 --depth std --chip {chip} --base-sector 0")
     print(f"  교정: {'--promote 하면 넣는다 (빼려면 --no-calib 으로 1단계를 다시)' if calib else '뺀다 (' + tag.lstrip('_') + ')'}"
           " — 1단계는 아직 아무것도 승격하지 않았다")
     print(f"\ndata/README 보관 현황 제안: `sweep_{chip}_<UID>_{sweeps[0][:8]}-{sweeps[-1][:8]}` · `wear/` "
