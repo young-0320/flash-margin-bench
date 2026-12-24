@@ -998,3 +998,35 @@ Updated: 2026-09-20
 | 2026-12-22 | chip45 | DF6990F54F2C3722 | 0~127 | +1 | flash_prep (batch 20261222T154616Z) |  |
 | 2026-12-22 | chip46 | DF68D084C3565522 | 0~127 | +1 | flash_prep (batch 20261222T155019Z) |  |
 | 2026-12-22 | chip45 | DF6990F54F2C3722 | 0~127 | +1 | flash_prep (batch 20261222T155557Z) | newchip 2회째(1회째 스윕 접촉 끊김 무효). 사이의 실패 런 `155257Z`(`busy stuck`, 자동 기록 없음)가 섹터 0 을 일부 소거 — 이 런의 blank_pre 가 17,256비트 적음. 섹터 0 은 불완전 소거 1회 더 |
+| 2026-12-22 | chip42 | DF68A487C34A3B23 | 0~6 | +100 | run_wear accept (session 1797957572) | cycle 0→100 |
+| 2026-12-22 | chip42 | DF68A487C34A3B23 | 0~6 | +1 | run_wear checkpoint (session 1797957572) | 체크포인트 100 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-22 | chip42 | DF68A487C34A3B23 | 0~6 | +900 | run_wear accept (session 1797957572) | cycle 100→1000 |
+| 2026-12-22 | chip42 | DF68A487C34A3B23 | 0~6 | +1 | run_wear checkpoint (session 1797957572) | 체크포인트 1000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-22 | chip42 | DF68A487C34A3B23 | 0~6 | +2000 | run_wear accept (session 1797957572) | cycle 1000→3000 |
+| 2026-12-22 | chip42 | DF68A487C34A3B23 | 0~6 | +1 | run_wear checkpoint (session 1797957572) | 체크포인트 3000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-22 | chip42 | DF68A487C34A3B23 | 0~6 | +7000 | run_wear accept (session 1797957572) | cycle 3000→10000 |
+| 2026-12-22 | chip42 | DF68A487C34A3B23 | 0~6 | +1 | run_wear checkpoint (session 1797957572) | 체크포인트 10000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-22 | chip42 | DF68A487C34A3B23 | 0~6 | +10000 | run_wear accept (session 1797957572) | cycle 10000→20000 |
+| 2026-12-22 | chip42 | DF68A487C34A3B23 | 0~6 | +1 | run_wear checkpoint (session 1797957572) | 체크포인트 20000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-22 | chip42 | DF68A487C34A3B23 | 0~6 | +10000 | run_wear accept (session 1797957572) | cycle 20000→30000 |
+| 2026-12-22 | chip42 | DF68A487C34A3B23 | 0~6 | +1 | run_wear checkpoint (session 1797957572) | 체크포인트 30000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-22 | chip42 | DF68A487C34A3B23 | 0~6 | +10000 | run_wear accept (session 1797957572) | cycle 30000→40000 |
+| 2026-12-22 | chip42 | DF68A487C34A3B23 | 0~6 | +1 | run_wear checkpoint (session 1797957572) | 체크포인트 40000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-23 | chip42 | DF68A487C34A3B23 | 0~6 | +10000 | run_wear accept (session 1797957572) | cycle 40000→50000 |
+| 2026-12-23 | chip42 | DF68A487C34A3B23 | 0~6 | +1 | run_wear checkpoint (session 1797957572) | 체크포인트 50000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-23 | chip42 | DF68A487C34A3B23 | 0~6 | +10000 | run_wear accept (session 1798002920) | cycle 50000→60000 |
+| 2026-12-23 | chip42 | DF68A487C34A3B23 | 0~6 | +1 | run_wear checkpoint (session 1798002920) | 체크포인트 60000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-23 | chip42 | DF68A487C34A3B23 | 2 | ±1 | run_wear resume (session 1798048535) | reerase · ±1 |
+| 2026-12-23 | chip42 | DF68A487C34A3B23 | 3 | ±1 | run_wear resume (session 1798048535) | reerase · ±1 |
+| 2026-12-23 | chip42 | DF68A487C34A3B23 | 4 | ±1 | run_wear resume (session 1798048535) | reerase · ±1 |
+| 2026-12-23 | chip42 | DF68A487C34A3B23 | 5 | ±1 | run_wear resume (session 1798048535) | reerase · ±1 |
+| 2026-12-23 | chip42 | DF68A487C34A3B23 | 6 | ±1 | run_wear resume (session 1798048535) | reerase · ±1 |
+| 2026-12-23 | chip42 | DF68A487C34A3B23 | 0~6 | +8300 | run_wear accept (session 1798002920) | 정정 행 — 12/23 17:50 KST 무렵 PC 꺼짐(정상 종료 기록 없음)으로 호스트 로그 유실, 칩 tally 68,300 기준(60,000→68,300, 2벌 일치). A 행 없음 |
+| 2026-12-23 | chip42 | DF68A487C34A3B23 | 0~6 | +1700 | run_wear accept (session 1798048642) | cycle 68300→70000 |
+| 2026-12-23 | chip42 | DF68A487C34A3B23 | 0~6 | +1 | run_wear checkpoint (session 1798048642) | 체크포인트 70000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-23 | chip42 | DF68A487C34A3B23 | 0~6 | +10000 | run_wear accept (session 1798048642) | cycle 70000→80000 |
+| 2026-12-23 | chip42 | DF68A487C34A3B23 | 0~6 | +1 | run_wear checkpoint (session 1798048642) | 체크포인트 80000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-23 | chip42 | DF68A487C34A3B23 | 0~6 | +10000 | run_wear accept (session 1798048642) | cycle 80000→90000 |
+| 2026-12-23 | chip42 | DF68A487C34A3B23 | 0~6 | +1 | run_wear checkpoint (session 1798048642) | 체크포인트 90000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-24 | chip42 | DF68A487C34A3B23 | 0~6 | +10000 | run_wear accept (session 1798048642) | cycle 90000→100000 |
+| 2026-12-24 | chip42 | DF68A487C34A3B23 | 0~6 | +1 | run_wear checkpoint (session 1798048642) | 체크포인트 100000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
