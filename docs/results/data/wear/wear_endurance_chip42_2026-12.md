@@ -31,6 +31,7 @@
 | 80,000 | 38,891.9 | 82.9 / 87.2 / 92.2 | 5.87 / 5.94 / 5.95 | `20261223T201930Z` |  |
 | 90,000 | 38,888.8 | 84.0 / 88.2 / 92.3 | 5.88 / 5.93 / 5.95 | `20261223T222257Z` |  |
 | 100,000 | 38,892.7 | 84.9 / 89.8 / 94.7 | 5.88 / 5.93 / 5.95 | `20261224T002734Z` |  |
+| 100,000 (newchip) | 38,890.8 | 85.4 / — / — | 5.85 / — / — | `20261224T040133Z` | 마모 뒤 newchip — prep 의 섹터 0-6 중앙값 (§5) |
 
 - 폭은 체크포인트 100 대비 −15.0 - +2.1ps. 60k 까지 −8.4 - +2.1, PC 꺼짐 · USB 재연결 뒤인 70k 부터 −15.0 - −10.7. BER 바닥은 모두 0
 - x=0 의 38,753.9 는 newchip 때 값이라 폭 기준에서 뺀다
@@ -92,12 +93,27 @@
 
 - 같은 조건의 앞선 칩(모두 FV) DCD: chip02 약 162ps · chip26 275.9ps · chip03 약 303ps
 
-## 5. 재현
+## 5. 100k 뒤 newchip · 현장 역산 (12/24)
+
+욕조 v2 뒤에 newchip(prep 섹터 0-127 +1 → 25MHz 스윕). `#PREP PASS` · 스윕 VALID · BER 바닥 0. 12/23 신품 prep 과 영역별로 놓으면:
+
+| 영역 | 소거 중앙값 12/23 → 12/24 (ms) | 신품 대비 | 프로그램 중앙값 (ms) |
+|---|---|---|---|
+| 마모 섹터 0-6 | 34.2 → 85.4 | 2.49 | 5.85 → 5.85 |
+| 근접 대조군 7-13 | 34.3 → 35.0 | 1.02 | 5.85 → 5.85 |
+| 교란 섹터 7-31 | 34.4 → 35.0 | 1.02 | 5.85 → 5.85 |
+| 기준 섹터 32-127 | 34.4 → 35.0 | 1.02 | 5.85 → 5.85 |
+
+현장 역산(`wear_inverse.py`, v5 — chip42 는 교정에 없음 · 정답 100,000): 기준 35.0ms → JV 빠른 무리 · 마모 섹터 85.4ms(기준의 2.44배) ·
+추정 68,001-69,000 · 68% 52,001-95,000(정답 밖) · 95% 39,001-100,000(정답이 상한) · 판정 「고마모 (정격의 60% 이상) — 확률 65%」.
+
+## 6. 재현
 
 ```bash
 uv run python host/run/run_sweep_chip.py --mode bathtub2 --mhz 25 --depth std --chip chip42 --base-sector 0    # §4, 100k 뒤
 uv run python host/run/run_sweep_chip.py --mode bathtub2 --mhz 25 --depth std --chip chip42 --base-sector 64   # §4, 안 닳은 창
+uv run python host/run/run_sweep_chip.py --mode newchip --mhz 25                    # §5
 uv run python host/analysis/pe_end.py --chip chip42 --no-calib
-uv run python host/analysis/pe_end.py --chip chip42 --promote
+uv run python host/analysis/pe_end.py --chip chip42 --promote --overwrite   # newchip 뒤 다시 — CSV 15행째 · build/pe_end/chip42/inverse.txt
 uv run python host/analysis/inverse_holdout_score.py chip42 --model v5
 ```
