@@ -1030,3 +1030,4 @@ Updated: 2026-09-20
 | 2026-12-23 | chip42 | DF68A487C34A3B23 | 0~6 | +1 | run_wear checkpoint (session 1798048642) | 체크포인트 90000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
 | 2026-12-24 | chip42 | DF68A487C34A3B23 | 0~6 | +10000 | run_wear accept (session 1798048642) | cycle 90000→100000 |
 | 2026-12-24 | chip42 | DF68A487C34A3B23 | 0~6 | +1 | run_wear checkpoint (session 1798048642) | 체크포인트 100000 — 소거+PRBS (측정용, 마모 카운터에는 안 센다) |
+| 2026-12-24 | chip42 | DF68A487C34A3B23 | 0~127 | +1 | flash_prep (batch 20261224T040133Z) |  |
